@@ -21,8 +21,8 @@ const en = {
   remove: 'Remove',
   removeFile: 'Remove {name}',
   submit: 'Send report',
-  notSentTitle: 'Your report is ready, but it was not sent.',
-  notSentBody: 'Sending is not available yet.',
+  submitSent: 'sent',
+  submitFailed: 'Could not send the report. Please try again.',
   honeypotLabel: 'Leave this field empty',
   errors: {
     appRequired: 'Choose an app.',
@@ -70,8 +70,8 @@ const pt: Dictionary = {
   remove: 'Remover',
   removeFile: 'Remover {name}',
   submit: 'Enviar relato',
-  notSentTitle: 'Seu relato está pronto, mas não foi enviado.',
-  notSentBody: 'O envio ainda não está disponível.',
+  submitSent: 'enviado',
+  submitFailed: 'Não foi possível enviar o relato. Tente de novo.',
   honeypotLabel: 'Deixe este campo vazio',
   errors: {
     appRequired: 'Escolha um app.',

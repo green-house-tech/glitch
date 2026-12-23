@@ -40,6 +40,8 @@ function renderScreen(
       <BugReportScreen
         initialLocale={props.initialLocale ?? 'en'}
         initialApp={props.initialApp ?? null}
+        submitFails={props.submitFails}
+        submitDelayMs={props.submitDelayMs ?? 0}
       />
     </ChakraProvider>,
   );
@@ -135,9 +137,45 @@ describe('BugReportScreen', () => {
     expect(document.querySelector('img[src="blob:preview"]')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Send report' }));
 
-    expect(await screen.findByText(/it was not sent/)).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'sent' })).toBeTruthy();
     expect(screen.queryByText(/Write at least 50 characters/)).toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('asks the user to try again when submit fails', async () => {
+    const user = userEvent.setup();
+    renderScreen({
+      initialLocale: 'en',
+      initialApp: 'belt',
+      submitFails: true,
+    });
+
+    await user.type(
+      screen.getByLabelText(/^Description/),
+      'The save button does nothing after I edit a pocket entry.',
+    );
+    await user.type(screen.getByLabelText(/^Email/), 'person@example.com');
+    await user.click(screen.getByRole('button', { name: 'Send report' }));
+
+    expect(
+      await screen.findByText('Could not send the report. Please try again.'),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Send report' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'sent' })).toBeNull();
+  });
+
+  it('shows the Portuguese success label after a valid submit', async () => {
+    const user = userEvent.setup();
+    renderScreen({ initialLocale: 'pt', initialApp: 'pocket' });
+
+    await user.type(
+      screen.getByLabelText(/^Descrição/),
+      'O botão de salvar não faz nada depois que eu edito um item.',
+    );
+    await user.type(screen.getByLabelText(/^E-mail/), 'pessoa@exemplo.com');
+    await user.click(screen.getByRole('button', { name: 'Enviar relato' }));
+
+    expect(await screen.findByRole('button', { name: 'enviado' })).toBeTruthy();
   });
 
   it('shows a video icon instead of an image preview', async () => {

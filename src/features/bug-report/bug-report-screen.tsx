@@ -2,7 +2,6 @@
 
 import {
   Box,
-  Button,
   Flex,
   Heading,
   Input,
@@ -18,6 +17,7 @@ import { APP_IDS, APP_NAMES } from './apps';
 import { AttachmentField } from './components/attachment-field';
 import { describedBy, Field } from './components/field';
 import { Logo } from './components/logo';
+import { SubmitButton } from './components/submit-button';
 import {
   type BugReportScreenProps,
   useBugReportScreen,
@@ -35,9 +35,12 @@ export function BugReportScreen(props: BugReportScreenProps) {
   const {
     dictionary,
     isHydrated,
-    isReady,
+    submitPhase,
+    submitError,
     register,
     onSubmit,
+    onSwarmComplete,
+    onLeaveComplete,
     errorMessages,
     attachments,
     attachmentsRef,
@@ -216,30 +219,15 @@ export function BugReportScreen(props: BugReportScreenProps) {
                 />
               </Box>
 
-              <Button
-                type="submit"
-                className={kodeMono.className}
-                fontFamily={kodeMonoFontFamily}
+              <SubmitButton
+                label={dictionary.submit}
+                sentLabel={dictionary.submitSent}
+                errorMessage={submitError}
+                phase={submitPhase}
                 disabled={!isHydrated}
-                w="full"
-                size={{ base: 'xl', md: 'lg' }}
-                rounded="full"
-                bg="bright"
-                color="forest"
-                fontWeight="bold"
-                _hover={{ bg: 'bright.hover' }}
-              >
-                {dictionary.submit}
-              </Button>
-
-              <Box role="status">
-                {isReady && (
-                  <Box rounded="xl" bg="input" p="4" color="positive.bg">
-                    <Text fontWeight="bold">{dictionary.notSentTitle}</Text>
-                    <Text>{dictionary.notSentBody}</Text>
-                  </Box>
-                )}
-              </Box>
+                onSwarmComplete={onSwarmComplete}
+                onLeaveComplete={onLeaveComplete}
+              />
             </Flex>
           </form>
         </Box>

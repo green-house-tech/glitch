@@ -2,9 +2,11 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
+  type BaseSyntheticEvent,
   type ChangeEvent,
   useCallback,
   useEffect,
+  useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
@@ -20,10 +22,14 @@ import {
   type BugReportValues,
   MAX_DESCRIPTION_LENGTH,
 } from './schema';
+import { submitBugReport } from './submit-client';
+import type { SubmitPhase } from './use-submit-swarm';
 
 export interface BugReportScreenProps {
   initialLocale: Locale;
   initialApp: AppId | null;
+  submitFails?: boolean;
+  submitDelayMs?: number;
 }
 
 function subscribeToNothing() {
@@ -41,14 +47,19 @@ function getFalse() {
 export function useBugReportScreen({
   initialLocale,
   initialApp,
+  submitFails = false,
+  submitDelayMs,
 }: BugReportScreenProps) {
-  const [isReady, setIsReady] = useState(false);
+  const [submitPhase, setSubmitPhase] = useState<SubmitPhase>('idle');
+  const [submitError, setSubmitError] = useState<string>();
   const isHydrated = useSyncExternalStore(
     subscribeToNothing,
     getTrue,
     getFalse,
   );
   const dictionary = dictionaries[initialLocale];
+  const outcomeRef = useRef<'success' | 'fail' | null>(null);
+  const phaseRef = useRef<SubmitPhase>('idle');
 
   const { control, register, handleSubmit, trigger, formState, subscribe } =
     useForm<BugReportValues>({
@@ -70,6 +81,15 @@ export function useBugReportScreen({
   const attachments = attachmentsField.value;
   const onAttachmentsChange = attachmentsField.onChange;
 
+  const setPhase = useCallback((phase: SubmitPhase) => {
+    phaseRef.current = phase;
+    setSubmitPhase(phase);
+  }, []);
+
+  useEffect(() => {
+    phaseRef.current = submitPhase;
+  }, [submitPhase]);
+
   useEffect(() => {
     document.documentElement.lang = HTML_LANG[initialLocale];
     document.title = dictionary.metaTitle;
@@ -79,9 +99,15 @@ export function useBugReportScreen({
     () =>
       subscribe({
         formState: { values: true },
-        callback: () => setIsReady(false),
+        callback: () => {
+          if (phaseRef.current === 'success' || phaseRef.current === 'failed') {
+            outcomeRef.current = null;
+            setSubmitError(undefined);
+            setPhase('idle');
+          }
+        },
       }),
-    [subscribe],
+    [subscribe, setPhase],
   );
 
   const updateAttachments = useCallback(
@@ -120,14 +146,64 @@ export function useBugReportScreen({
     [dictionary],
   );
 
-  const showNotSent = useCallback(() => setIsReady(true), []);
+  const applyOutcome = useCallback(
+    (outcome: 'success' | 'fail') => {
+      if (outcome === 'success') {
+        setSubmitError(undefined);
+        setPhase('success');
+        return;
+      }
+
+      setPhase('leaving');
+    },
+    [setPhase],
+  );
+
+  const onSwarmComplete = useCallback(() => {
+    if (phaseRef.current !== 'swarming') return;
+    if (outcomeRef.current) {
+      applyOutcome(outcomeRef.current);
+      return;
+    }
+    setPhase('loading');
+  }, [applyOutcome, setPhase]);
+
+  const onLeaveComplete = useCallback(() => {
+    setSubmitError(dictionary.submitFailed);
+    setPhase('failed');
+  }, [dictionary.submitFailed, setPhase]);
+
+  const sendReport = useCallback(async () => {
+    outcomeRef.current = null;
+    setSubmitError(undefined);
+    setPhase('swarming');
+
+    try {
+      await submitBugReport({ fail: submitFails, delayMs: submitDelayMs });
+      outcomeRef.current = 'success';
+    } catch {
+      outcomeRef.current = 'fail';
+    }
+
+    if (phaseRef.current === 'loading') {
+      applyOutcome(outcomeRef.current);
+    }
+  }, [applyOutcome, setPhase, submitDelayMs, submitFails]);
+
+  const onSubmit = useCallback(
+    (event?: BaseSyntheticEvent) => handleSubmit(sendReport)(event),
+    [handleSubmit, sendReport],
+  );
 
   return {
     dictionary,
     isHydrated,
-    isReady,
+    submitPhase,
+    submitError,
     register,
-    onSubmit: handleSubmit(showNotSent),
+    onSubmit,
+    onSwarmComplete,
+    onLeaveComplete,
     errorMessages: {
       app: getErrorMessage(errors.app),
       description: getErrorMessage(errors.description),
