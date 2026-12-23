@@ -56,7 +56,7 @@ const MARGIN = 28;
 const CENTER_INSET_X = 0.22;
 const CENTER_INSET_Y = 0.16;
 const LOGO_WIDTH = 148;
-const LOGO_HEIGHT = 52;
+const LOGO_HEIGHT = 56;
 const LOGO_PAD = 10;
 const TRAIL_STYLES = [
   [2, 8],

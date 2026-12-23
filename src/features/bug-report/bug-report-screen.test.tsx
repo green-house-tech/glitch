@@ -11,7 +11,7 @@ vi.mock('@/features/insects/insect-background', () => ({
   InsectBackground: () => null,
 }));
 vi.mock('next/image', () => ({ default: () => null }));
-vi.mock('@/app/icon.svg', () => ({ default: '' }));
+vi.mock('@/app/icon.png', () => ({ default: '' }));
 vi.mock('@/fonts', () => ({
   kodeMono: { className: 'font-kode', style: { fontFamily: 'Kode Mono' } },
   kodeMonoFontFamily: 'Kode Mono',
