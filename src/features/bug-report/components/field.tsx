@@ -1,8 +1,6 @@
 import { Field as ChakraField } from '@chakra-ui/react';
 import type { ReactNode } from 'react';
 
-import { kodeMono, kodeMonoFontFamily } from '@/fonts';
-
 export function describedBy(...ids: (string | false | undefined)[]) {
   return ids.filter(Boolean).join(' ') || undefined;
 }
@@ -38,13 +36,7 @@ export function Field({ id, label, error, required, children }: FieldProps) {
       required={required}
       gap={{ base: '2', md: '1' }}
     >
-      <ChakraField.Label
-        htmlFor={id}
-        className={kodeMono.className}
-        fontFamily={kodeMonoFontFamily}
-        fontWeight="bold"
-        color="fg.panel"
-      >
+      <ChakraField.Label htmlFor={id} fontWeight="bold" color="fg.panel">
         {label}
         {required && <ChakraField.RequiredIndicator color="danger" />}
       </ChakraField.Label>

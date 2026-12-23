@@ -159,17 +159,10 @@ export function BugReportScreen(props: BugReportScreenProps) {
                     )}
                     resize="none"
                     {...inputStyles}
-                    _placeholder={{
-                      color: 'positive.bg',
-                      opacity: 0.7,
-                      fontFamily: kodeMonoFontFamily,
-                    }}
                     {...register('description')}
                   />
                   <Text
                     id="description-count"
-                    className={kodeMono.className}
-                    fontFamily={kodeMonoFontFamily}
                     textAlign="right"
                     fontSize="sm"
                     color="positive.bg"
@@ -225,6 +218,8 @@ export function BugReportScreen(props: BugReportScreenProps) {
 
               <Button
                 type="submit"
+                className={kodeMono.className}
+                fontFamily={kodeMonoFontFamily}
                 disabled={!isHydrated}
                 w="full"
                 size={{ base: 'xl', md: 'lg' }}

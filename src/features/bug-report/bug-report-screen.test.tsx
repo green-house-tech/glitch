@@ -54,11 +54,18 @@ describe('BugReportScreen', () => {
     expect(screen.getByRole('heading', { level: 1 }).className).toContain(
       'font-kode',
     );
-    expect(screen.getByText('App').className).toContain('font-kode');
     expect(
       screen.getByText('Found a bug or something odd? Tell us what happened.')
         .className,
     ).toContain('font-kode');
+    expect(
+      screen.getByRole('button', { name: 'Send report' }).className,
+    ).toContain('font-kode');
+    expect(screen.getByText('App').className).not.toContain('font-kode');
+    expect(screen.getByText('Attachments (optional)').className).not.toContain(
+      'font-kode',
+    );
+    expect(screen.getByText('Add files').className).not.toContain('font-kode');
     expect(screen.queryByRole('button', { name: 'Português' })).toBeNull();
     expect(screen.getByText('0 of 2,000')).toBeTruthy();
     expect(screen.getByText('Attachments (optional)')).toBeTruthy();
