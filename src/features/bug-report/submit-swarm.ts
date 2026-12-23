@@ -31,10 +31,10 @@ export interface SwarmInsect {
   gone: boolean;
 }
 
-export const SWARM_COUNT = 168;
-export const SWARM_CROSS_MS = 1000;
+export const SWARM_CROSS_MS = 2000;
 export const SWARM_REST_MS = 1000;
-export const SWARM_EXIT_MS = 1000;
+export const SWARM_EXIT_MS = 2000;
+export const SWARM_SPAWN_MS = 1600;
 export const SWARM_HOLD_MS = SWARM_CROSS_MS + SWARM_REST_MS;
 export const SWARM_INSET = 8;
 export const SWARM_INSECT_COLOR = '#0D1F00';
@@ -46,9 +46,9 @@ const WHITE = { r: 0xff, g: 0xff, b: 0xff };
 const SEPARATION_GAP = 1.45;
 const SIZE_MIN = 1.35;
 const SIZE_MAX = 1.7;
-const SETTLE_BAND = 120;
-const HASH_CELL = 10;
+const HASH_CELL = 6;
 const REST_LEG_SPEED = 48;
+const HOME_ARRIVE = 2.4;
 
 export type SwarmStepMode = 'cross' | 'rest' | 'leave';
 
@@ -113,60 +113,80 @@ function separationDistance(a: SwarmInsect, b: SwarmInsect) {
   return (a.size + b.size) * SEPARATION_GAP;
 }
 
-function overlapsAny(
-  point: SwarmPoint,
-  size: number,
-  insects: SwarmInsect[],
-  spawnedOnly = false,
-) {
-  return insects.some((other) => {
-    if (other.gone) return false;
-    if (spawnedOnly && !other.spawned) return false;
-    const min = (size + other.size) * SEPARATION_GAP;
-    return Math.hypot(point.x - other.x, point.y - other.y) < min;
+function hashVisible(visible: SwarmInsect[]) {
+  const buckets = new Map<string, SwarmInsect[]>();
+  visible.forEach((insect) => {
+    const key = hashKey(insect.x, insect.y);
+    const bucket = buckets.get(key);
+    if (bucket) bucket.push(insect);
+    else buckets.set(key, [insect]);
   });
+  return buckets;
+}
+
+function nearbyFromHash(
+  x: number,
+  y: number,
+  buckets: Map<string, SwarmInsect[]>,
+) {
+  const cellX = Math.floor(x / HASH_CELL);
+  const cellY = Math.floor(y / HASH_CELL);
+  const found: SwarmInsect[] = [];
+
+  for (let dx = -1; dx <= 1; dx += 1) {
+    for (let dy = -1; dy <= 1; dy += 1) {
+      const bucket = buckets.get(`${cellX + dx}:${cellY + dy}`);
+      if (bucket) found.push(...bucket);
+    }
+  }
+
+  return found;
 }
 
 function pointOnLeft(
   button: SwarmRect,
   size: number,
-  insects: SwarmInsect[],
+  buckets: Map<string, SwarmInsect[]>,
   random: () => number,
+  scanGrid = true,
 ): SwarmPoint | null {
   const bounds = walkBounds(button);
-  const leftBand = bounds.left + (bounds.right - bounds.left) * 0.28;
+  const leftBand = bounds.left + (bounds.right - bounds.left) * 0.62;
 
-  for (let attempt = 0; attempt < 80; attempt += 1) {
+  function free(point: SwarmPoint) {
+    return nearbyFromHash(point.x, point.y, buckets).every((other) => {
+      const min = (size + other.size) * SEPARATION_GAP;
+      return Math.hypot(point.x - other.x, point.y - other.y) >= min;
+    });
+  }
+
+  for (let attempt = 0; attempt < 24; attempt += 1) {
     const point = {
       x: between(bounds.left, leftBand, random),
       y: between(bounds.top, bounds.bottom, random),
     };
-    if (!overlapsAny(point, size, insects, true)) return point;
+    if (free(point)) return point;
   }
 
-  for (let y = bounds.top; y <= bounds.bottom; y += 2.5) {
-    for (let x = bounds.left; x <= leftBand; x += 2.5) {
-      if (!overlapsAny({ x, y }, size, insects, true)) return { x, y };
+  if (!scanGrid) return null;
+
+  for (let y = bounds.top; y <= bounds.bottom; y += 3) {
+    for (let x = bounds.left; x <= leftBand; x += 3) {
+      if (free({ x, y })) return { x, y };
     }
   }
 
   return null;
 }
 
-function laneY(
-  index: number,
-  count: number,
-  button: SwarmRect,
-  random: () => number,
+function rememberInsect(
+  insect: SwarmInsect,
+  buckets: Map<string, SwarmInsect[]>,
 ) {
-  const bounds = walkBounds(button);
-  const lanes = Math.max(3, Math.round((bounds.bottom - bounds.top) / 5));
-  const lane = index % lanes;
-  const y =
-    lanes === 1
-      ? (bounds.top + bounds.bottom) / 2
-      : bounds.top + (lane * (bounds.bottom - bounds.top)) / (lanes - 1);
-  return clamp(y + between(-1.2, 1.2, random), bounds.top, bounds.bottom);
+  const key = hashKey(insect.x, insect.y);
+  const bucket = buckets.get(key);
+  if (bucket) bucket.push(insect);
+  else buckets.set(key, [insect]);
 }
 
 function keepInside(insect: SwarmInsect, button: SwarmRect) {
@@ -215,7 +235,8 @@ function neighborPairs(visible: SwarmInsect[]) {
 function separateInsects(insects: SwarmInsect[], button: SwarmRect) {
   const visible = insects.filter((insect) => insect.spawned && !insect.gone);
 
-  for (let pass = 0; pass < 40; pass += 1) {
+  for (let pass = 0; pass < 12; pass += 1) {
+    let moved = false;
     neighborPairs(visible).forEach(([a, b]) => {
       let dx = b.x - a.x;
       let dy = b.y - a.y;
@@ -229,13 +250,27 @@ function separateInsects(insects: SwarmInsect[], button: SwarmRect) {
         distance = 1;
       }
 
-      const push = (min - distance) / 2;
+      const nx = dx / distance;
       const ny = dy / distance;
-      a.y -= ny * push;
-      b.y += ny * push;
-      if (!a.settled && !b.settled && b.x >= a.x) {
-        b.x += push * 0.45;
+      const overlap = min - distance;
+      moved = true;
+
+      if (a.settled && !b.settled) {
+        b.x += nx * overlap;
+        b.y += ny * overlap;
+        return;
       }
+      if (b.settled && !a.settled) {
+        a.x -= nx * overlap;
+        a.y -= ny * overlap;
+        return;
+      }
+
+      const push = overlap / 2;
+      a.x -= nx * push;
+      a.y -= ny * push;
+      b.x += nx * push;
+      b.y += ny * push;
     });
 
     visible.forEach((insect) => {
@@ -246,18 +281,21 @@ function separateInsects(insects: SwarmInsect[], button: SwarmRect) {
       }
     });
 
-    if (!swarmHasOverlap(insects)) return;
+    if (!moved || !swarmHasOverlap(insects)) return;
   }
 
   const bounds = walkBounds(button);
+  const buckets = hashVisible(visible);
   visible.forEach((insect) => {
-    const blocked = visible.some((other) => {
-      if (other === insect) return false;
-      return (
-        Math.hypot(insect.x - other.x, insect.y - other.y) + 0.4 <
-        separationDistance(insect, other)
-      );
-    });
+    const blocked = nearbyFromHash(insect.x, insect.y, buckets).some(
+      (other) => {
+        if (other === insect) return false;
+        return (
+          Math.hypot(insect.x - other.x, insect.y - other.y) + 0.4 <
+          separationDistance(insect, other)
+        );
+      },
+    );
     if (!blocked) return;
 
     for (let step = 1; step <= 16; step += 1) {
@@ -267,7 +305,7 @@ function separateInsects(insects: SwarmInsect[], button: SwarmRect) {
           bounds.top,
           bounds.bottom,
         );
-        const free = visible.every((other) => {
+        const free = nearbyFromHash(insect.x, y, buckets).every((other) => {
           if (other === insect) return true;
           return (
             Math.hypot(insect.x - other.x, y - other.y) >=
@@ -286,32 +324,44 @@ function separateInsects(insects: SwarmInsect[], button: SwarmRect) {
 function resolveOverlaps(insects: SwarmInsect[], button: SwarmRect) {
   const bounds = walkBounds(button);
 
-  for (let pass = 0; pass < 16; pass += 1) {
+  for (let pass = 0; pass < 8; pass += 1) {
     if (!swarmHasOverlap(insects)) return;
     const visible = insects.filter((insect) => insect.spawned && !insect.gone);
+    let buckets = hashVisible(visible);
 
     visible.forEach((insect) => {
-      const blocked = visible.some((other) => {
-        if (other === insect) return false;
-        return (
-          Math.hypot(insect.x - other.x, insect.y - other.y) + 0.4 <
-          separationDistance(insect, other)
-        );
-      });
-      if (!blocked) return;
-
-      for (let y = bounds.top; y <= bounds.bottom; y += 1.05) {
-        const free = visible.every((other) => {
-          if (other === insect) return true;
+      const blocked = nearbyFromHash(insect.x, insect.y, buckets).some(
+        (other) => {
+          if (other === insect) return false;
           return (
-            Math.hypot(insect.x - other.x, y - other.y) + 0.4 >=
+            Math.hypot(insect.x - other.x, insect.y - other.y) + 0.4 <
             separationDistance(insect, other)
           );
-        });
-        if (!free) continue;
-        insect.y = y;
-        if (insect.settled) insect.homeY = y;
-        break;
+        },
+      );
+      if (!blocked) return;
+
+      let placed = false;
+      for (let y = bounds.top; y <= bounds.bottom && !placed; y += 1.4) {
+        for (let x = bounds.left; x <= bounds.right; x += 1.4) {
+          const free = nearbyFromHash(x, y, buckets).every((other) => {
+            if (other === insect) return true;
+            return (
+              Math.hypot(x - other.x, y - other.y) + 0.4 >=
+              separationDistance(insect, other)
+            );
+          });
+          if (!free) continue;
+          insect.x = x;
+          insect.y = y;
+          if (insect.settled) {
+            insect.homeX = x;
+            insect.homeY = y;
+          }
+          placed = true;
+          buckets = hashVisible(visible);
+          break;
+        }
       }
     });
   }
@@ -320,25 +370,38 @@ function resolveOverlaps(insects: SwarmInsect[], button: SwarmRect) {
 export function swarmHasOverlap(insects: SwarmInsect[]) {
   const visible = insects.filter((insect) => insect.spawned && !insect.gone);
 
-  for (let i = 0; i < visible.length; i += 1) {
-    for (let j = i + 1; j < visible.length; j += 1) {
-      const distance = Math.hypot(
-        visible[i].x - visible[j].x,
-        visible[i].y - visible[j].y,
-      );
-      if (distance + 0.4 < separationDistance(visible[i], visible[j])) {
-        return true;
-      }
+  return neighborPairs(visible).some(([a, b]) => {
+    const distance = Math.hypot(a.x - b.x, a.y - b.y);
+    return distance + 0.4 < separationDistance(a, b);
+  });
+}
+
+function packHomeSlots(button: SwarmRect): SwarmPoint[] {
+  const bounds = walkBounds(button);
+  const size = SIZE_MAX;
+  const sep = size * 2 * SEPARATION_GAP;
+  const dx = sep;
+  const dy = sep * 0.866;
+  const slots: SwarmPoint[] = [];
+  let row = 0;
+
+  for (let y = bounds.top + size; y <= bounds.bottom - size + 0.01; y += dy) {
+    const offset = row % 2 === 0 ? 0 : dx / 2;
+    for (
+      let x = bounds.left + size + offset;
+      x <= bounds.right - size + 0.01;
+      x += dx
+    ) {
+      slots.push({ x, y });
     }
+    row += 1;
   }
 
-  return false;
+  return slots.sort((a, b) => b.x - a.x || a.y - b.y);
 }
 
 export function swarmCountFor(button: SwarmRect) {
-  if (button.width < 320) return 48;
-  if (button.width < 420) return 96;
-  return SWARM_COUNT;
+  return packHomeSlots(button).length;
 }
 
 export function createSwarmInsects(
@@ -348,17 +411,32 @@ export function createSwarmInsects(
 ): SwarmInsect[] {
   const insects: SwarmInsect[] = [];
   const bounds = walkBounds(button);
+  const homes = packHomeSlots(button);
+  const total = Math.min(count, homes.length);
   const crossSeconds = SWARM_CROSS_MS / 1000;
-  const exitSeconds = SWARM_EXIT_MS / 1000;
+  const spawnWindow = Math.min(SWARM_SPAWN_MS, SWARM_CROSS_MS * 0.85);
 
-  for (let index = 0; index < count; index += 1) {
+  for (let index = 0; index < total; index += 1) {
     const size = between(SIZE_MIN, SIZE_MAX, random);
-    const start = pointOnLeft(button, size, insects, random) ?? {
-      x: bounds.left,
-      y: laneY(index, count, button, random),
-    };
-    const lane = laneY(index, count, button, random);
-    const travel = Math.max(bounds.right - start.x, 1);
+    const home = homes[index];
+    const spawnAt = (index / Math.max(total, 1)) * spawnWindow;
+    const start =
+      spawnAt === 0
+        ? (pointOnLeft(
+            button,
+            size,
+            hashVisible(insects.filter((insect) => insect.spawned)),
+            random,
+          ) ?? {
+            x: bounds.left,
+            y: home.y,
+          })
+        : { x: bounds.left, y: home.y };
+    const travel = Math.max(home.x - start.x, 1);
+    const remaining = Math.max(
+      (SWARM_CROSS_MS - spawnAt) / 1000,
+      crossSeconds * 0.45,
+    );
 
     insects.push({
       x: start.x,
@@ -366,27 +444,26 @@ export function createSwarmInsects(
       heading: between(-0.12, 0.12, random),
       size,
       distance: 0,
-      speed: travel / crossSeconds,
-      targetX: bounds.right,
-      targetY: lane,
-      homeX: bounds.right,
-      homeY: lane,
+      speed: Math.max(travel / remaining, button.width / crossSeconds),
+      targetX: home.x,
+      targetY: home.y,
+      homeX: home.x,
+      homeY: home.y,
       exitX: button.x + button.width + size * 3,
-      exitY: start.y,
+      exitY: home.y,
       wander: between(0, Math.PI * 2, random),
-      spawnAt: 0,
-      spawned: true,
+      spawnAt,
+      spawned: spawnAt === 0,
       settled: false,
       inside: true,
       gone: false,
     });
   }
 
-  separateInsects(insects, button);
-  insects.forEach((insect) => {
-    const travel = Math.max(bounds.right - insect.x, 1);
-    insect.speed = Math.max(travel / crossSeconds, button.width / exitSeconds);
-  });
+  separateInsects(
+    insects.filter((insect) => insect.spawned),
+    button,
+  );
   return insects;
 }
 
@@ -394,26 +471,12 @@ function slotFree(
   insect: SwarmInsect,
   x: number,
   y: number,
-  visible: SwarmInsect[],
+  buckets: Map<string, SwarmInsect[]>,
 ) {
-  return visible.every((other) => {
+  return nearbyFromHash(x, y, buckets).every((other) => {
     if (other === insect) return true;
     return (
       Math.hypot(x - other.x, y - other.y) >= separationDistance(insect, other)
-    );
-  });
-}
-
-function overlapsSettled(
-  insect: SwarmInsect,
-  x: number,
-  y: number,
-  visible: SwarmInsect[],
-) {
-  return visible.some((other) => {
-    if (other === insect || !other.settled) return false;
-    return (
-      Math.hypot(x - other.x, y - other.y) < separationDistance(insect, other)
     );
   });
 }
@@ -423,7 +486,7 @@ function walkAcross(
   button: SwarmRect,
   seconds: number,
   random: () => number,
-  visible: SwarmInsect[],
+  buckets: Map<string, SwarmInsect[]>,
 ) {
   const bounds = walkBounds(button);
   insect.wander += between(-1.4, 1.4, random) * seconds;
@@ -436,113 +499,61 @@ function walkAcross(
     return;
   }
 
+  const dx = insect.homeX - insect.x;
   const dy = insect.homeY - insect.y;
+  if (
+    Math.hypot(dx, dy) <= HOME_ARRIVE &&
+    slotFree(insect, insect.homeX, insect.homeY, buckets)
+  ) {
+    insect.x = insect.homeX;
+    insect.y = insect.homeY;
+    insect.settled = true;
+    insect.heading = 0;
+    return;
+  }
+
   insect.heading = clamp(
-    Math.atan2(dy, 28) + Math.sin(insect.wander) * 0.12,
-    -0.35,
-    0.35,
+    Math.atan2(dy, Math.max(dx, 8)) + Math.sin(insect.wander) * 0.1,
+    -0.4,
+    0.4,
   );
-  const nextX = Math.max(
-    insect.x,
-    insect.x + Math.cos(insect.heading) * insect.speed * seconds,
+  const step = insect.speed * seconds;
+  const nextX = Math.min(
+    insect.homeX,
+    Math.max(insect.x, insect.x + Math.cos(insect.heading) * step),
   );
   const nextY = clamp(
-    insect.y + Math.sin(insect.heading) * insect.speed * seconds,
+    insect.y + Math.sin(insect.heading) * step,
     bounds.top,
     bounds.bottom,
   );
 
-  if (
-    !overlapsSettled(insect, nextX, nextY, visible) &&
-    slotFree(insect, nextX, nextY, visible)
-  ) {
+  if (slotFree(insect, nextX, nextY, buckets)) {
     insect.x = nextX;
     insect.y = nextY;
     return;
   }
 
-  if (
-    !overlapsSettled(insect, insect.x, nextY, visible) &&
-    slotFree(insect, insect.x, nextY, visible)
-  ) {
+  if (slotFree(insect, insect.x, nextY, buckets)) {
     insect.y = nextY;
   }
 }
 
-function findStopSlot(
-  insect: SwarmInsect,
-  button: SwarmRect,
-  visible: SwarmInsect[],
-) {
-  const bounds = walkBounds(button);
-  const band = Math.min(SETTLE_BAND, (bounds.right - bounds.left) * 0.42);
-  const minX = Math.max(bounds.left, bounds.right - band);
-  const startX = clamp(insect.x, minX, bounds.right);
-
-  for (let x = startX; x >= minX; x -= 2) {
-    if (slotFree(insect, x, insect.y, visible)) return { x, y: insect.y };
-    for (let step = 1; step <= 24; step += 1) {
-      for (const direction of [-1, 1]) {
-        const y = clamp(
-          insect.y + direction * step * 1.2,
-          bounds.top,
-          bounds.bottom,
-        );
-        if (slotFree(insect, x, y, visible)) return { x, y };
-      }
-    }
-  }
-
-  return { x: clamp(insect.x, bounds.left, bounds.right), y: insect.y };
-}
-
-function settleInPlace(
-  insect: SwarmInsect,
-  button: SwarmRect,
-  visible: SwarmInsect[],
-) {
-  const slot = findStopSlot(insect, button, visible);
-  insect.x = slot.x;
-  insect.y = slot.y;
-  insect.homeX = slot.x;
-  insect.homeY = slot.y;
-  insect.settled = true;
-  insect.heading = 0;
-}
-
-function stopAtFarEdge(insects: SwarmInsect[], button: SwarmRect) {
-  const bounds = walkBounds(button);
-  const visible = insects.filter((insect) => insect.spawned && !insect.gone);
-  const band = Math.min(SETTLE_BAND, (bounds.right - bounds.left) * 0.42);
-
-  visible.forEach((insect) => {
-    if (insect.settled) {
-      insect.x = insect.homeX;
-      insect.y = insect.homeY;
-      return;
-    }
-
-    const atEdge = insect.x >= bounds.right - 1;
-    const inBand = insect.x >= bounds.right - band;
-    const blocked =
-      inBand &&
-      (overlapsSettled(insect, insect.x, insect.y, visible) ||
-        overlapsSettled(insect, insect.x + 1.2, insect.y, visible));
-    if (!atEdge && !blocked) return;
-    settleInPlace(insect, button, visible);
-  });
-}
-
 export function settleSwarmInsects(insects: SwarmInsect[], button: SwarmRect) {
-  const visible = insects.filter((insect) => insect.spawned && !insect.gone);
-  visible.forEach((insect) => {
-    if (insect.settled) {
-      insect.x = insect.homeX;
-      insect.y = insect.homeY;
-      insect.heading = 0;
-      return;
-    }
-    settleInPlace(insect, button, visible);
+  const slots = packHomeSlots(button);
+  const visible = insects.filter((insect) => !insect.gone);
+  const ordered = [...visible].sort((a, b) => b.x - a.x || a.y - b.y);
+
+  ordered.forEach((insect, index) => {
+    const slot = slots[index] ?? slots[slots.length - 1];
+    insect.spawned = true;
+    insect.settled = true;
+    insect.heading = 0;
+    insect.x = slot.x;
+    insect.y = slot.y;
+    insect.homeX = slot.x;
+    insect.homeY = slot.y;
+    insect.exitY = slot.y;
   });
 }
 
@@ -554,9 +565,10 @@ function restInPlace(insect: SwarmInsect, seconds: number) {
 }
 
 function leaveToRight(insect: SwarmInsect, button: SwarmRect, seconds: number) {
+  const exitSpeed = button.width / (SWARM_EXIT_MS / 1000);
   insect.heading = 0;
-  insect.distance += insect.speed * seconds;
-  insect.x += insect.speed * seconds;
+  insect.distance += exitSpeed * seconds;
+  insect.x += exitSpeed * seconds;
   insect.inside = isInsideButton(insect.x, insect.y, button);
   if (insect.x >= button.x + button.width) insect.gone = true;
 }
@@ -567,9 +579,34 @@ export function stepSwarmInsects(
   mode: SwarmStepMode,
   seconds: number,
   random: () => number = Math.random,
+  elapsedMs = Number.POSITIVE_INFINITY,
 ) {
+  const visible = insects.filter((other) => other.spawned && !other.gone);
+  const buckets = hashVisible(visible);
+  let scannedLeft = false;
+
   insects.forEach((insect) => {
-    if (insect.gone || !insect.spawned) return;
+    if (insect.gone) return;
+
+    if (!insect.spawned) {
+      if (mode !== 'cross' || elapsedMs < insect.spawnAt) return;
+      const start = pointOnLeft(
+        button,
+        insect.size,
+        buckets,
+        random,
+        !scannedLeft,
+      );
+      if (!start) {
+        scannedLeft = true;
+        return;
+      }
+      insect.x = start.x;
+      insect.y = start.y;
+      insect.spawned = true;
+      visible.push(insect);
+      rememberInsect(insect, buckets);
+    }
 
     if (mode === 'leave') {
       leaveToRight(insect, button, seconds);
@@ -581,30 +618,13 @@ export function stepSwarmInsects(
       return;
     }
 
-    const previousY = insect.y;
-    const visible = insects.filter((other) => other.spawned && !other.gone);
-    walkAcross(insect, button, seconds, random, visible);
-    if (
-      insect.settled &&
-      insects.some((other) => {
-        if (other === insect || other.gone || !other.spawned) return false;
-        return (
-          Math.hypot(insect.x - other.x, insect.y - other.y) <
-          separationDistance(insect, other)
-        );
-      })
-    ) {
-      insect.y = previousY;
-      insect.homeY = previousY;
-    }
+    walkAcross(insect, button, seconds, random, buckets);
   });
 
   if (mode === 'leave' || mode === 'rest') return;
 
   separateInsects(insects, button);
-  stopAtFarEdge(insects, button);
-  separateInsects(insects, button);
-  resolveOverlaps(insects, button);
+  if (swarmHasOverlap(insects)) resolveOverlaps(insects, button);
 }
 
 export function swarmHasLeft(insects: SwarmInsect[]) {

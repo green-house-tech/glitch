@@ -45,13 +45,13 @@ describe('submit swarm', () => {
     expect(insects.every((insect) => insect.x < button.width / 2)).toBe(true);
     expect(swarmHasOverlap(insects)).toBe(false);
     expect(SWARM_INSECT_COLOR).toBe('#0D1F00');
-    expect(SWARM_CROSS_MS).toBe(1000);
+    expect(SWARM_CROSS_MS).toBe(2000);
     expect(SWARM_REST_MS).toBe(1000);
-    expect(SWARM_EXIT_MS).toBe(1000);
+    expect(SWARM_EXIT_MS).toBe(2000);
 
     const crossSteps = Math.round(SWARM_CROSS_MS / 50);
     for (let step = 0; step < crossSteps; step += 1) {
-      stepSwarmInsects(insects, button, 'cross', 0.05, random);
+      stepSwarmInsects(insects, button, 'cross', 0.05, random, step * 50);
       expect(swarmHasOverlap(insects)).toBe(false);
     }
 
@@ -61,10 +61,28 @@ describe('submit swarm', () => {
     expect(Math.max(...insects.map((insect) => insect.x))).toBeGreaterThan(
       button.width * 0.7,
     );
+    expect(Math.min(...insects.map((insect) => insect.x))).toBeLessThan(
+      button.width * 0.3,
+    );
 
     settleSwarmInsects(insects, button);
     expect(swarmHasArrived(insects)).toBe(true);
     expect(swarmHasOverlap(insects)).toBe(false);
+    expect(insects.every((insect) => insect.spawned && insect.settled)).toBe(
+      true,
+    );
+    expect(
+      insects.filter((insect) => insect.x < button.width * 0.33).length,
+    ).toBeGreaterThan(count * 0.15);
+    expect(
+      insects.filter(
+        (insect) =>
+          insect.x >= button.width * 0.33 && insect.x < button.width * 0.66,
+      ).length,
+    ).toBeGreaterThan(count * 0.15);
+    expect(
+      insects.filter((insect) => insect.x >= button.width * 0.66).length,
+    ).toBeGreaterThan(count * 0.15);
 
     const restX = insects.map((insect) => insect.x);
     const restY = insects.map((insect) => insect.y);
@@ -101,12 +119,12 @@ describe('submit swarm', () => {
     const random = mulberry32(11);
     const insects = createSwarmInsects(button, 12, random);
 
-    for (let step = 0; step < 20; step += 1) {
-      stepSwarmInsects(insects, button, 'cross', 0.05, random);
+    for (let step = 0; step < 40; step += 1) {
+      stepSwarmInsects(insects, button, 'cross', 0.05, random, step * 50);
     }
     settleSwarmInsects(insects, button);
 
-    for (let step = 0; step < 40; step += 1) {
+    for (let step = 0; step < 50; step += 1) {
       stepSwarmInsects(insects, button, 'leave', 0.05, random);
     }
 

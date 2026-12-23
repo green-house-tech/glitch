@@ -195,7 +195,7 @@ export function useSubmitSwarm({
           settledRef.current = true;
         }
         const mode = modeForElapsed(elapsedMs);
-        stepSwarmInsects(insects, rect, mode, seconds);
+        stepSwarmInsects(insects, rect, mode, seconds, Math.random, elapsedMs);
         if (current === 'swarming' && elapsedMs >= SWARM_HOLD_MS) {
           render();
           finishSwarm();
