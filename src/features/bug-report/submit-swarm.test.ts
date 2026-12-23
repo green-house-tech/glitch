@@ -39,6 +39,7 @@ describe('submit swarm', () => {
 
     expect(insects).toHaveLength(count);
     expect(count).toBeGreaterThan(26);
+    expect(count).toBeLessThan(80);
     expect(
       insects.every((insect) => isInsideButton(insect.x, insect.y, button)),
     ).toBe(true);

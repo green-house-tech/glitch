@@ -46,6 +46,7 @@ const WHITE = { r: 0xff, g: 0xff, b: 0xff };
 const SEPARATION_GAP = 1.45;
 const SIZE_MIN = 1.35;
 const SIZE_MAX = 1.7;
+const PACK_SPACING = 16;
 const HASH_CELL = 6;
 const REST_LEG_SPEED = 48;
 const HOME_ARRIVE = 2.4;
@@ -379,9 +380,8 @@ export function swarmHasOverlap(insects: SwarmInsect[]) {
 function packHomeSlots(button: SwarmRect): SwarmPoint[] {
   const bounds = walkBounds(button);
   const size = SIZE_MAX;
-  const sep = size * 2 * SEPARATION_GAP;
-  const dx = sep;
-  const dy = sep * 0.866;
+  const dx = PACK_SPACING;
+  const dy = PACK_SPACING * 0.866;
   const slots: SwarmPoint[] = [];
   let row = 0;
 
