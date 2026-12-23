@@ -31,7 +31,11 @@ interface FieldProps {
 
 export function Field({ id, label, error, required, children }: FieldProps) {
   return (
-    <ChakraField.Root invalid={Boolean(error)} required={required} gap="2">
+    <ChakraField.Root
+      invalid={Boolean(error)}
+      required={required}
+      gap={{ base: '2', md: '1' }}
+    >
       <ChakraField.Label htmlFor={id} fontWeight="bold" color="fg.panel">
         {label}
         {required && <ChakraField.RequiredIndicator color="danger" />}

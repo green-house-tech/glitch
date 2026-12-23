@@ -15,10 +15,18 @@ export interface Diagonal {
   to: Point;
 }
 
+export interface Rect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
 export interface Grid {
   xs: number[];
   ys: number[];
   diagonals: Diagonal[];
+  logoZone: Rect;
 }
 
 export interface Insect {
@@ -47,6 +55,10 @@ const CELL = 88;
 const MARGIN = 28;
 const CENTER_INSET_X = 0.22;
 const CENTER_INSET_Y = 0.16;
+const FORM_MAX_WIDTH = 768;
+const LOGO_WIDTH = 148;
+const LOGO_HEIGHT = 52;
+const LOGO_PAD = 10;
 const TRAIL_STYLES = [
   [2, 8],
   [6, 8],
@@ -81,7 +93,66 @@ function axisPositions(size: number) {
 }
 
 export function getInsectCount({ width, height }: Bounds) {
-  return Math.min(14, Math.max(8, Math.round((width * height) / 90_000)));
+  return Math.min(5, Math.max(3, Math.round((width * height) / 280_000)));
+}
+
+export function getLogoZone({ width }: Bounds): Rect {
+  const columnWidth = Math.min(width, FORM_MAX_WIDTH);
+  const columnLeft = (width - columnWidth) / 2;
+  const padX = width >= 768 ? 24 : 16;
+  const padY = width >= 768 ? 16 : 24;
+
+  return {
+    left: columnLeft + padX - LOGO_PAD,
+    top: Math.max(0, padY - LOGO_PAD),
+    right: columnLeft + padX + LOGO_WIDTH,
+    bottom: padY + LOGO_HEIGHT,
+  };
+}
+
+export function isInLogoZone(x: number, y: number, bounds: Bounds) {
+  const zone = getLogoZone(bounds);
+  return x >= zone.left && x <= zone.right && y >= zone.top && y <= zone.bottom;
+}
+
+export function segmentHitsRect(from: Point, to: Point, rect: Rect) {
+  const minX = Math.min(from.x, to.x);
+  const maxX = Math.max(from.x, to.x);
+  const minY = Math.min(from.y, to.y);
+  const maxY = Math.max(from.y, to.y);
+
+  if (
+    maxX < rect.left ||
+    minX > rect.right ||
+    maxY < rect.top ||
+    minY > rect.bottom
+  ) {
+    return false;
+  }
+
+  if (from.x === to.x) {
+    return from.x >= rect.left && from.x <= rect.right;
+  }
+  if (from.y === to.y) {
+    return from.y >= rect.top && from.y <= rect.bottom;
+  }
+
+  const steps = 8;
+  for (let i = 0; i <= steps; i += 1) {
+    const t = i / steps;
+    const x = from.x + (to.x - from.x) * t;
+    const y = from.y + (to.y - from.y) * t;
+    if (
+      x >= rect.left &&
+      x <= rect.right &&
+      y >= rect.top &&
+      y <= rect.bottom
+    ) {
+      return true;
+    }
+  }
+
+  return false;
 }
 
 export function isInCenterFormZone(
@@ -100,27 +171,31 @@ export function isInCenterFormZone(
 export function createGrid(bounds: Bounds): Grid {
   const xs = axisPositions(bounds.width);
   const ys = axisPositions(bounds.height);
+  const logoZone = getLogoZone(bounds);
   const diagonals: Diagonal[] = [];
 
   for (let row = 0; row < ys.length - 1; row += 1) {
     for (let col = 0; col < xs.length - 1; col += 1) {
       if ((col + row) % 3 !== 0) continue;
 
-      if ((col + row) % 2 === 0) {
-        diagonals.push({
-          from: { x: xs[col], y: ys[row] },
-          to: { x: xs[col + 1], y: ys[row + 1] },
-        });
-      } else {
-        diagonals.push({
-          from: { x: xs[col + 1], y: ys[row] },
-          to: { x: xs[col], y: ys[row + 1] },
-        });
+      const diagonal =
+        (col + row) % 2 === 0
+          ? {
+              from: { x: xs[col], y: ys[row] },
+              to: { x: xs[col + 1], y: ys[row + 1] },
+            }
+          : {
+              from: { x: xs[col + 1], y: ys[row] },
+              to: { x: xs[col], y: ys[row + 1] },
+            };
+
+      if (!segmentHitsRect(diagonal.from, diagonal.to, logoZone)) {
+        diagonals.push(diagonal);
       }
     }
   }
 
-  return { xs, ys, diagonals };
+  return { xs, ys, diagonals, logoZone };
 }
 
 function nodePoint(grid: Grid, node: Node): Point {
@@ -152,17 +227,38 @@ function hasDiagonal(grid: Grid, from: Node, to: Node) {
   );
 }
 
-function neighbors(grid: Grid, node: Node) {
+function isWalkable(grid: Grid, node: Node, bounds: Bounds) {
+  const point = nodePoint(grid, node);
+  return (
+    !isInCenterFormZone(point.x, point.y, bounds) &&
+    !isInLogoZone(point.x, point.y, bounds)
+  );
+}
+
+function canWalk(grid: Grid, from: Node, to: Node, bounds: Bounds) {
+  return (
+    isWalkable(grid, to, bounds) &&
+    !segmentHitsRect(nodePoint(grid, from), nodePoint(grid, to), grid.logoZone)
+  );
+}
+
+function neighbors(grid: Grid, node: Node, bounds: Bounds) {
   const next: Node[] = [];
 
   for (const step of ORTHOGONAL) {
     const candidate = { col: node.col + step.col, row: node.row + step.row };
-    if (inGrid(grid, candidate)) next.push(candidate);
+    if (inGrid(grid, candidate) && canWalk(grid, node, candidate, bounds)) {
+      next.push(candidate);
+    }
   }
 
   for (const step of DIAGONAL) {
     const candidate = { col: node.col + step.col, row: node.row + step.row };
-    if (inGrid(grid, candidate) && hasDiagonal(grid, node, candidate)) {
+    if (
+      inGrid(grid, candidate) &&
+      hasDiagonal(grid, node, candidate) &&
+      canWalk(grid, node, candidate, bounds)
+    ) {
       next.push(candidate);
     }
   }
@@ -219,10 +315,9 @@ export function createTrail(
   index: number,
   random: () => number = Math.random,
 ): Trail {
-  const starts = edgeNodes(grid).filter((node) => {
-    const point = nodePoint(grid, node);
-    return !isInCenterFormZone(point.x, point.y, bounds);
-  });
+  const starts = edgeNodes(grid).filter((node) =>
+    isWalkable(grid, node, bounds),
+  );
   let node = starts[Math.floor(random() * starts.length)] ?? {
     col: 0,
     row: 0,
@@ -232,7 +327,9 @@ export function createTrail(
   const steps = 18 + Math.floor(random() * 10);
 
   for (let i = 0; i < steps; i += 1) {
-    const next = pickNeighbor(neighbors(grid, node), previous, random);
+    const options = neighbors(grid, node, bounds);
+    if (options.length === 0) break;
+    const next = pickNeighbor(options, previous, random);
     previous = node;
     node = next;
     points.push(nodePoint(grid, node));
@@ -286,7 +383,12 @@ function visibleProgress(trail: Trail, bounds: Bounds, random: () => number) {
   for (let attempt = 0; attempt < 16; attempt += 1) {
     const progress = between(0, trail.length, random);
     const point = pointOnTrail(trail, progress);
-    if (!isInCenterFormZone(point.x, point.y, bounds)) return progress;
+    if (
+      !isInCenterFormZone(point.x, point.y, bounds) &&
+      !isInLogoZone(point.x, point.y, bounds)
+    ) {
+      return progress;
+    }
   }
 
   return 0;

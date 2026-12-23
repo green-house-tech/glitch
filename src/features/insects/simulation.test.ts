@@ -7,7 +7,9 @@ import {
   createTrails,
   getInsectCount,
   isInCenterFormZone,
+  isInLogoZone,
   pointOnTrail,
+  segmentHitsRect,
   stepInsect,
 } from './simulation';
 
@@ -32,8 +34,11 @@ function isRightAngleOrDiagonal(dx: number, dy: number) {
 
 describe('insect trails', () => {
   it('keeps the insect count in the requested range', () => {
-    expect(getInsectCount(bounds)).toBeGreaterThanOrEqual(8);
-    expect(getInsectCount(bounds)).toBeLessThanOrEqual(14);
+    expect(getInsectCount(bounds)).toBeGreaterThanOrEqual(3);
+    expect(getInsectCount(bounds)).toBeLessThanOrEqual(5);
+    expect(getInsectCount({ width: 1920, height: 1080 })).toBeLessThanOrEqual(
+      5,
+    );
   });
 
   it('builds a right-angle grid with optional diagonals', () => {
@@ -50,6 +55,10 @@ describe('insect trails', () => {
           diagonal.to.y - diagonal.from.y,
         ),
       ).toBe(true);
+      expect(
+        isInLogoZone(diagonal.from.x, diagonal.from.y, bounds) ||
+          isInLogoZone(diagonal.to.x, diagonal.to.y, bounds),
+      ).toBe(false);
     });
   });
 
@@ -63,11 +72,17 @@ describe('insect trails', () => {
       expect(trail.points.length).toBeGreaterThan(10);
       expect(trail.length).toBeGreaterThan(200);
 
+      trail.points.forEach((point) => {
+        expect(isInCenterFormZone(point.x, point.y, bounds)).toBe(false);
+        expect(isInLogoZone(point.x, point.y, bounds)).toBe(false);
+      });
+
       trail.points.slice(1).forEach((point, index) => {
         const previous = trail.points[index];
         expect(
           isRightAngleOrDiagonal(point.x - previous.x, point.y - previous.y),
         ).toBe(true);
+        expect(segmentHitsRect(previous, point, grid.logoZone)).toBe(false);
       });
     });
   });
@@ -82,10 +97,15 @@ describe('insect trails', () => {
     expect(insect.x).toBeCloseTo(start.x);
     expect(insect.y).toBeCloseTo(start.y);
     expect(isInCenterFormZone(insect.x, insect.y, bounds)).toBe(false);
+    expect(isInLogoZone(insect.x, insect.y, bounds)).toBe(false);
     expect(insect.speed).toBeGreaterThanOrEqual(4);
     expect(insect.speed).toBeLessThanOrEqual(8);
 
-    for (let i = 0; i < 80; i += 1) stepInsect(insect, trail, 0.05);
+    for (let i = 0; i < 80; i += 1) {
+      stepInsect(insect, trail, 0.05);
+      expect(isInCenterFormZone(insect.x, insect.y, bounds)).toBe(false);
+      expect(isInLogoZone(insect.x, insect.y, bounds)).toBe(false);
+    }
 
     const current = pointOnTrail(trail, insect.progress);
     expect(insect.x).toBeCloseTo(current.x);

@@ -42,12 +42,12 @@ function AttachmentItem({
       justify="space-between"
       gap="3"
       rounded="xl"
-      bg="wash"
+      bg="input"
       px="4"
       py="3"
     >
       <Box minW="0">
-        <Text truncate color="forest">
+        <Text truncate color="positive.bg">
           {file.name}
         </Text>
         {error && (
@@ -60,9 +60,9 @@ function AttachmentItem({
         type="button"
         variant="ghost"
         bg="transparent"
-        color="forest"
-        _hover={{ bg: 'wash' }}
-        _focusVisible={{ bg: 'wash' }}
+        color="positive.bg"
+        _hover={{ bg: 'forest' }}
+        _focusVisible={{ bg: 'forest' }}
         onClick={handleRemove}
         aria-label={dictionary.removeFile.replace('{name}', file.name)}
       >
@@ -91,8 +91,8 @@ export const AttachmentField = memo(function AttachmentField({
 }: AttachmentFieldProps) {
   return (
     <Box>
-      <HStack gap="2" mb="3">
-        <Text id="attachments-label" fontWeight="bold" color="forest">
+      <HStack gap="2" mb={{ base: '3', md: '2' }}>
+        <Text id="attachments-label" fontWeight="bold" color="positive.bg">
           {dictionary.attachmentsLabel}
         </Text>
         <Tooltip content={dictionary.attachmentsHint} showArrow>
@@ -102,11 +102,11 @@ export const AttachmentField = memo(function AttachmentField({
             size="xs"
             rounded="full"
             variant="outline"
-            bg="white"
-            borderColor="forest"
-            color="forest"
-            _hover={{ bg: 'wash' }}
-            _focusVisible={{ bg: 'wash' }}
+            bg="input"
+            borderColor="bright"
+            color="positive.bg"
+            _hover={{ bg: 'forest' }}
+            _focusVisible={{ bg: 'forest' }}
           >
             <Icon asChild boxSize="3.5">
               <Info aria-hidden="true" />
@@ -147,9 +147,10 @@ export const AttachmentField = memo(function AttachmentField({
         <Button
           asChild
           variant="outline"
-          borderColor="forest"
-          color="forest"
-          size="lg"
+          borderColor="bright"
+          color="positive.bg"
+          _hover={{ bg: 'forest' }}
+          size={{ base: 'lg', md: 'md' }}
           rounded="full"
         >
           <label htmlFor="attachments">{dictionary.chooseFiles}</label>

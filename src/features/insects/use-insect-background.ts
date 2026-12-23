@@ -24,7 +24,12 @@ export function useInsectBackground() {
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const bounds = { width: 0, height: 0 };
-    let grid: Grid = { xs: [], ys: [], diagonals: [] };
+    let grid: Grid = {
+      xs: [],
+      ys: [],
+      diagonals: [],
+      logoZone: { left: 0, top: 0, right: 0, bottom: 0 },
+    };
     let trails: Trail[] = [];
     let insects: Insect[] = [];
     let frame = 0;

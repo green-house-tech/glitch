@@ -17,33 +17,70 @@ function strokeDashed(
   context.stroke();
 }
 
+function clipRange(
+  start: number,
+  end: number,
+  gapStart: number,
+  gapEnd: number,
+) {
+  if (end <= gapStart || start >= gapEnd) return [[start, end]] as const;
+  const parts: Array<readonly [number, number]> = [];
+  if (start < gapStart) parts.push([start, gapStart]);
+  if (end > gapEnd) parts.push([gapEnd, end]);
+  return parts;
+}
+
 export function drawGrid(context: CanvasRenderingContext2D, grid: Grid) {
+  if (grid.xs.length < 2 || grid.ys.length < 2) return;
+
   context.lineWidth = 1.15;
   context.lineCap = 'round';
   context.lineJoin = 'round';
   context.strokeStyle = TRAIL_COLOR;
   context.globalAlpha = 0.22;
 
+  const left = grid.xs[0];
+  const right = grid.xs[grid.xs.length - 1];
+  const top = grid.ys[0];
+  const bottom = grid.ys[grid.ys.length - 1];
+  const logo = grid.logoZone;
+
   grid.ys.forEach((y, index) => {
-    strokeDashed(
-      context,
-      [
-        { x: grid.xs[0], y },
-        { x: grid.xs[grid.xs.length - 1], y },
-      ],
-      index % 2 === 0 ? [2, 8] : [6, 8],
-    );
+    const dash = index % 2 === 0 ? [2, 8] : [6, 8];
+    const ranges =
+      y >= logo.top && y <= logo.bottom
+        ? clipRange(left, right, logo.left, logo.right)
+        : ([[left, right]] as const);
+
+    ranges.forEach(([from, to]) => {
+      strokeDashed(
+        context,
+        [
+          { x: from, y },
+          { x: to, y },
+        ],
+        dash,
+      );
+    });
   });
 
   grid.xs.forEach((x, index) => {
-    strokeDashed(
-      context,
-      [
-        { x, y: grid.ys[0] },
-        { x, y: grid.ys[grid.ys.length - 1] },
-      ],
-      index % 2 === 0 ? [6, 8] : [2, 8],
-    );
+    const dash = index % 2 === 0 ? [6, 8] : [2, 8];
+    const ranges =
+      x >= logo.left && x <= logo.right
+        ? clipRange(top, bottom, logo.top, logo.bottom)
+        : ([[top, bottom]] as const);
+
+    ranges.forEach(([from, to]) => {
+      strokeDashed(
+        context,
+        [
+          { x, y: from },
+          { x, y: to },
+        ],
+        dash,
+      );
+    });
   });
 
   grid.diagonals.forEach((diagonal, index) => {

@@ -5,9 +5,13 @@ import icon from '@/app/icon.svg';
 
 export function Logo() {
   return (
-    <HStack gap="2">
-      <Image src={icon} alt="" width={36} height={36} />
-      <Text fontSize="2xl" fontWeight="black" letterSpacing="tight">
+    <HStack gap="2" w="fit-content">
+      <Image src={icon} alt="" width={32} height={32} />
+      <Text
+        fontSize={{ base: '2xl', md: 'xl' }}
+        fontWeight="black"
+        letterSpacing="tight"
+      >
         Glitch
       </Text>
     </HStack>

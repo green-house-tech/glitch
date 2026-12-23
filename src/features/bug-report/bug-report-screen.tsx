@@ -23,11 +23,11 @@ import {
 } from './use-bug-report-screen';
 
 const inputStyles = {
-  size: 'lg' as const,
-  bg: 'white',
-  color: 'forest',
-  borderColor: 'forest',
-  _placeholder: { color: 'forest', opacity: 0.55 },
+  size: { base: 'lg', md: 'md' } as const,
+  bg: 'input',
+  color: 'positive.bg',
+  borderColor: 'bright',
+  _placeholder: { color: 'positive.bg', opacity: 0.7 },
 };
 
 export function BugReportScreen(props: BugReportScreenProps) {
@@ -53,37 +53,49 @@ export function BugReportScreen(props: BugReportScreenProps) {
         position="relative"
         zIndex="10"
         direction="column"
-        gap="8"
+        gap={{ base: '6', md: '3' }}
         mx="auto"
         minH="dvh"
+        h={{ md: '100dvh' }}
+        overflow={{ md: 'hidden' }}
         w="full"
         maxW="3xl"
-        px={{ base: '4', md: '8' }}
-        py={{ base: '8', md: '12' }}
+        px={{ base: '4', md: '6' }}
+        py={{ base: '6', md: '4' }}
       >
-        <Box as="header">
+        <Box as="header" flexShrink="0">
           <Logo />
         </Box>
         <Box
           as="main"
           rounded="3xl"
-          bg="white"
-          color="forest"
-          p={{ base: '6', md: '10' }}
+          bg="panel"
+          color="positive.bg"
+          p={{ base: '6', md: '5' }}
           boxShadow="0 18px 50px rgb(0 0 0 / 0.35)"
+          flexShrink="0"
         >
-          <Heading as="h1" size="3xl" fontWeight="black" letterSpacing="tight">
+          <Heading
+            as="h1"
+            size={{ base: '3xl', md: '2xl' }}
+            fontWeight="black"
+            letterSpacing="tight"
+          >
             {dictionary.title}
           </Heading>
-          <Text mt="3" fontSize="lg">
+          <Text mt={{ base: '3', md: '1' }} fontSize={{ base: 'lg', md: 'md' }}>
             {dictionary.intro}
           </Text>
-          <Text mt="2" fontSize="sm" color="positive">
+          <Text mt="1" fontSize="sm" color="bright">
             {dictionary.requiredNote}
           </Text>
 
           <form noValidate onSubmit={onSubmit}>
-            <Flex direction="column" gap="6" mt="8">
+            <Flex
+              direction="column"
+              gap={{ base: '6', md: '3' }}
+              mt={{ base: '8', md: '3' }}
+            >
               <Field
                 id="app"
                 label={dictionary.appLabel}
@@ -91,7 +103,7 @@ export function BugReportScreen(props: BugReportScreenProps) {
                 required
               >
                 <NativeSelect.Root
-                  size="lg"
+                  size={{ base: 'lg', md: 'md' }}
                   invalid={Boolean(errorMessages.app)}
                 >
                   <NativeSelect.Field
@@ -102,9 +114,9 @@ export function BugReportScreen(props: BugReportScreenProps) {
                     aria-describedby={describedBy(
                       errorMessages.app && 'app-error',
                     )}
-                    bg="white"
-                    color="forest"
-                    borderColor="forest"
+                    bg="input"
+                    color="positive.bg"
+                    borderColor="bright"
                     {...register('app')}
                   >
                     <option value="" disabled>
@@ -118,7 +130,7 @@ export function BugReportScreen(props: BugReportScreenProps) {
                       </option>
                     ))}
                   </NativeSelect.Field>
-                  <NativeSelect.Indicator />
+                  <NativeSelect.Indicator color="positive.bg" />
                 </NativeSelect.Root>
               </Field>
 
@@ -130,7 +142,7 @@ export function BugReportScreen(props: BugReportScreenProps) {
               >
                 <Textarea
                   id="description"
-                  rows={7}
+                  rows={4}
                   maxLength={maxDescriptionLength}
                   placeholder={dictionary.descriptionPlaceholder}
                   aria-required="true"
@@ -139,7 +151,7 @@ export function BugReportScreen(props: BugReportScreenProps) {
                     'description-count',
                     errorMessages.description && 'description-error',
                   )}
-                  resize="vertical"
+                  resize="none"
                   {...inputStyles}
                   {...register('description')}
                 />
@@ -147,7 +159,7 @@ export function BugReportScreen(props: BugReportScreenProps) {
                   id="description-count"
                   textAlign="right"
                   fontSize="sm"
-                  color="forest"
+                  color="positive.bg"
                 >
                   {dictionary.characterCount.replace(
                     '{count}',
@@ -201,7 +213,7 @@ export function BugReportScreen(props: BugReportScreenProps) {
                 type="submit"
                 disabled={!isHydrated}
                 w="full"
-                size="xl"
+                size={{ base: 'xl', md: 'lg' }}
                 rounded="full"
                 bg="bright"
                 color="forest"
