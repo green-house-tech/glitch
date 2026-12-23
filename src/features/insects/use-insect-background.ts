@@ -1,15 +1,16 @@
 import { useEffect, useRef } from 'react';
 
-import { drawInsect } from './draw';
+import { drawInsect, drawTrails } from './draw';
 import {
   createInsect,
+  createTrails,
   getInsectCount,
   type Insect,
   stepInsect,
+  type Trail,
 } from './simulation';
 
 const MAX_FRAME_SECONDS = 0.05;
-const WARM_UP_STEPS = 200;
 
 export function useInsectBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -21,17 +22,22 @@ export function useInsectBackground() {
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const bounds = { width: 0, height: 0 };
+    let trails: Trail[] = [];
     let insects: Insect[] = [];
     let frame = 0;
     let previousTime: number | null = null;
 
     function render() {
       context!.clearRect(0, 0, bounds.width, bounds.height);
+      drawTrails(context!, trails);
       insects.forEach((insect) => drawInsect(context!, insect));
     }
 
     function step(seconds: number) {
-      insects.forEach((insect) => stepInsect(insect, bounds, seconds));
+      insects.forEach((insect) => {
+        const trail = trails[insect.trailIndex];
+        if (trail) stepInsect(insect, trail, seconds);
+      });
     }
 
     function animate(time: number) {
@@ -58,17 +64,10 @@ export function useInsectBackground() {
       context!.setTransform(ratio, 0, 0, ratio, 0, 0);
 
       const count = getInsectCount(bounds);
-      insects = insects.slice(0, count);
-      const missing = Array.from({ length: count - insects.length }, (_, i) =>
-        createInsect(bounds, insects.length + i),
+      trails = createTrails(bounds, count);
+      insects = trails.map((trail, index) =>
+        createInsect(trail, index, bounds),
       );
-      // Gives new insects a trail already, also visible with reduced motion.
-      for (let i = 0; i < WARM_UP_STEPS; i += 1) {
-        missing.forEach((insect) =>
-          stepInsect(insect, bounds, MAX_FRAME_SECONDS),
-        );
-      }
-      insects.push(...missing);
       render();
     }
 

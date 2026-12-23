@@ -24,10 +24,10 @@ import {
 
 const inputStyles = {
   size: 'lg' as const,
-  bg: 'bg.muted',
-  color: 'fg',
-  borderColor: 'bright',
-  _placeholder: { color: 'fg.muted' },
+  bg: 'white',
+  color: 'forest',
+  borderColor: 'forest',
+  _placeholder: { color: 'forest', opacity: 0.55 },
 };
 
 export function BugReportScreen(props: BugReportScreenProps) {
@@ -43,7 +43,6 @@ export function BugReportScreen(props: BugReportScreenProps) {
     addFiles,
     removeFile,
     descriptionLength,
-    minDescriptionLength,
     maxDescriptionLength,
   } = useBugReportScreen(props);
 
@@ -68,7 +67,8 @@ export function BugReportScreen(props: BugReportScreenProps) {
         <Box
           as="main"
           rounded="3xl"
-          bg="bg.panel"
+          bg="white"
+          color="forest"
           p={{ base: '6', md: '10' }}
           boxShadow="0 18px 50px rgb(0 0 0 / 0.35)"
         >
@@ -78,7 +78,7 @@ export function BugReportScreen(props: BugReportScreenProps) {
           <Text mt="3" fontSize="lg">
             {dictionary.intro}
           </Text>
-          <Text mt="2" fontSize="sm" color="fg.muted">
+          <Text mt="2" fontSize="sm" color="positive">
             {dictionary.requiredNote}
           </Text>
 
@@ -88,6 +88,7 @@ export function BugReportScreen(props: BugReportScreenProps) {
                 id="app"
                 label={dictionary.appLabel}
                 error={errorMessages.app}
+                required
               >
                 <NativeSelect.Root
                   size="lg"
@@ -101,9 +102,9 @@ export function BugReportScreen(props: BugReportScreenProps) {
                     aria-describedby={describedBy(
                       errorMessages.app && 'app-error',
                     )}
-                    bg="bg.muted"
-                    color="fg"
-                    borderColor="bright"
+                    bg="white"
+                    color="forest"
+                    borderColor="forest"
                     {...register('app')}
                   >
                     <option value="" disabled>
@@ -125,6 +126,7 @@ export function BugReportScreen(props: BugReportScreenProps) {
                 id="description"
                 label={dictionary.descriptionLabel}
                 error={errorMessages.description}
+                required
               >
                 <Textarea
                   id="description"
@@ -141,10 +143,16 @@ export function BugReportScreen(props: BugReportScreenProps) {
                   {...inputStyles}
                   {...register('description')}
                 />
-                <Text id="description-count" textAlign="right" fontSize="sm">
-                  {dictionary.characterCount
-                    .replace('{count}', String(descriptionLength))
-                    .replace('{min}', String(minDescriptionLength))}
+                <Text
+                  id="description-count"
+                  textAlign="right"
+                  fontSize="sm"
+                  color="forest"
+                >
+                  {dictionary.characterCount.replace(
+                    '{count}',
+                    String(descriptionLength),
+                  )}
                 </Text>
               </Field>
 
@@ -152,6 +160,8 @@ export function BugReportScreen(props: BugReportScreenProps) {
                 id="email"
                 label={dictionary.emailLabel}
                 error={errorMessages.email}
+                required
+                requiredLabel={dictionary.requiredMark}
               >
                 <Input
                   id="email"
@@ -204,7 +214,7 @@ export function BugReportScreen(props: BugReportScreenProps) {
 
               <Box role="status">
                 {isReady && (
-                  <Box rounded="xl" bg="positive" p="4" color="positive.bg">
+                  <Box rounded="xl" bg="positive.bg" p="4" color="positive">
                     <Text fontWeight="bold">{dictionary.notSentTitle}</Text>
                     <Text>{dictionary.notSentBody}</Text>
                   </Box>

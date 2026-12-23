@@ -1,29 +1,27 @@
-import type { Insect } from './simulation';
+import type { Insect, Trail } from './simulation';
 
-const TRAIL_CHUNKS = 4;
 const BODY_COLOR = '#9FE870';
 const TRAIL_COLOR = '#CDFFAD';
 
-function drawTrail(context: CanvasRenderingContext2D, insect: Insect) {
-  const points = [...insect.trail, insect];
-  const chunkSize = Math.ceil(points.length / TRAIL_CHUNKS);
-
-  context.strokeStyle = TRAIL_COLOR;
+export function drawTrails(context: CanvasRenderingContext2D, trails: Trail[]) {
   context.lineWidth = 2;
   context.lineCap = 'round';
-  context.setLineDash(insect.dash);
+  context.lineJoin = 'round';
+  context.strokeStyle = TRAIL_COLOR;
 
-  for (let start = 0; start < points.length - 1; start += chunkSize) {
-    const chunk = points.slice(start, start + chunkSize + 1);
-    context.globalAlpha = 0.45 * ((start + chunk.length) / points.length);
-    // Anchors the dashes to the ground while the tail of the trail is trimmed.
-    context.lineDashOffset = chunk[0].distance;
+  trails.forEach((trail) => {
+    if (trail.points.length < 2) return;
+
+    context.globalAlpha = 0.55;
+    context.setLineDash(trail.dash);
     context.beginPath();
-    for (const { x, y } of chunk) context.lineTo(x, y);
+    context.moveTo(trail.points[0].x, trail.points[0].y);
+    for (const { x, y } of trail.points.slice(1)) context.lineTo(x, y);
     context.stroke();
-  }
+  });
 
   context.setLineDash([]);
+  context.globalAlpha = 1;
 }
 
 function drawBody(context: CanvasRenderingContext2D, insect: Insect) {
@@ -60,6 +58,5 @@ function drawBody(context: CanvasRenderingContext2D, insect: Insect) {
 }
 
 export function drawInsect(context: CanvasRenderingContext2D, insect: Insect) {
-  drawTrail(context, insect);
   drawBody(context, insect);
 }

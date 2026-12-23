@@ -18,7 +18,6 @@ import { getFileKey, mergeFiles } from './attachments';
 import {
   bugReportSchema,
   type BugReportValues,
-  getMinDescriptionLength,
   MAX_DESCRIPTION_LENGTH,
 } from './schema';
 
@@ -140,7 +139,6 @@ export function useBugReportScreen({
     addFiles,
     removeFile,
     descriptionLength: description.trim().length,
-    minDescriptionLength: getMinDescriptionLength(attachments.length),
     maxDescriptionLength: MAX_DESCRIPTION_LENGTH,
   };
 }

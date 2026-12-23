@@ -28,8 +28,14 @@ const config = defineConfig({
           DEFAULT: { value: '#054D28' },
           bg: { value: '#E2F6D5' },
         },
+        wash: {
+          DEFAULT: { value: '#ECEFEB' },
+        },
         danger: {
           DEFAULT: { value: '#FF6B6B' },
+        },
+        white: {
+          DEFAULT: { value: '#FFFFFF' },
         },
       },
     },
@@ -37,12 +43,13 @@ const config = defineConfig({
       colors: {
         bg: {
           DEFAULT: { value: '{colors.forest.hover}' },
-          panel: { value: '{colors.forest}' },
-          muted: { value: '{colors.contrast.hover}' },
+          panel: { value: '{colors.white}' },
+          muted: { value: '{colors.wash}' },
         },
         fg: {
           DEFAULT: { value: '{colors.positive.bg}' },
           muted: { value: '{colors.bright.hover}' },
+          panel: { value: '{colors.forest}' },
         },
         border: {
           DEFAULT: { value: '{colors.bright}' },

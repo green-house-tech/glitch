@@ -32,9 +32,14 @@ describe('BugReportScreen', () => {
   it('prefills the app from the initial locale and app', () => {
     renderScreen({ initialLocale: 'en', initialApp: 'pocket' });
 
-    expect(screen.getByLabelText('App')).toHaveProperty('value', 'pocket');
+    expect(screen.getByLabelText(/^App/)).toHaveProperty('value', 'pocket');
     expect(screen.queryByRole('button', { name: 'Português' })).toBeNull();
-    expect(screen.getByText('0 of 50')).toBeTruthy();
+    expect(screen.getByText('0 of 2,000')).toBeTruthy();
+    expect(screen.getByText('Attachments (optional)')).toBeTruthy();
+    expect(screen.getByLabelText(/^Email/).getAttribute('aria-required')).toBe(
+      'true',
+    );
+    expect(screen.getByText('Required')).toBeTruthy();
   });
 
   it('relaxes the description minimum once a file is attached', async () => {
@@ -42,8 +47,8 @@ describe('BugReportScreen', () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     renderScreen({ initialLocale: 'en', initialApp: 'belt' });
 
-    await user.type(screen.getByLabelText('Email'), 'person@example.com');
-    await user.type(screen.getByLabelText('Description'), 'ten chars!');
+    await user.type(screen.getByLabelText(/^Email/), 'person@example.com');
+    await user.type(screen.getByLabelText(/^Description/), 'ten chars!');
     await user.click(screen.getByRole('button', { name: 'Send report' }));
     expect(
       await screen.findByText(/Write at least 50 characters/),

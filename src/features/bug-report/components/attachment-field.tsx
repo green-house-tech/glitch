@@ -1,4 +1,13 @@
-import { Box, Button, Flex, HStack, IconButton, Text } from '@chakra-ui/react';
+import {
+  Box,
+  Button,
+  Flex,
+  HStack,
+  Icon,
+  IconButton,
+  Text,
+} from '@chakra-ui/react';
+import { Info } from 'lucide-react';
 import { type ChangeEvent, memo, type Ref, useCallback } from 'react';
 
 import { Tooltip } from '@/components/ui/tooltip';
@@ -33,12 +42,14 @@ function AttachmentItem({
       justify="space-between"
       gap="3"
       rounded="xl"
-      bg="bg.muted"
+      bg="wash"
       px="4"
       py="3"
     >
       <Box minW="0">
-        <Text truncate>{file.name}</Text>
+        <Text truncate color="forest">
+          {file.name}
+        </Text>
         {error && (
           <Text fontSize="sm" fontWeight="bold" color="danger">
             {dictionary.fileErrors[error]}
@@ -48,7 +59,10 @@ function AttachmentItem({
       <Button
         type="button"
         variant="ghost"
-        color="bright"
+        bg="transparent"
+        color="forest"
+        _hover={{ bg: 'wash' }}
+        _focusVisible={{ bg: 'wash' }}
         onClick={handleRemove}
         aria-label={dictionary.removeFile.replace('{name}', file.name)}
       >
@@ -78,7 +92,7 @@ export const AttachmentField = memo(function AttachmentField({
   return (
     <Box>
       <HStack gap="2" mb="3">
-        <Text id="attachments-label" fontWeight="bold">
+        <Text id="attachments-label" fontWeight="bold" color="forest">
           {dictionary.attachmentsLabel}
         </Text>
         <Tooltip content={dictionary.attachmentsHint} showArrow>
@@ -88,10 +102,15 @@ export const AttachmentField = memo(function AttachmentField({
             size="xs"
             rounded="full"
             variant="outline"
-            borderColor="bright"
-            color="bright"
+            bg="white"
+            borderColor="forest"
+            color="forest"
+            _hover={{ bg: 'wash' }}
+            _focusVisible={{ bg: 'wash' }}
           >
-            i
+            <Icon asChild boxSize="3.5">
+              <Info aria-hidden="true" />
+            </Icon>
           </IconButton>
         </Tooltip>
       </HStack>
@@ -104,6 +123,7 @@ export const AttachmentField = memo(function AttachmentField({
           accept={ACCEPTED_EXTENSIONS}
           onChange={onAdd}
           aria-label={dictionary.chooseFiles}
+          aria-required="false"
           aria-invalid={Boolean(error)}
           aria-describedby={describedBy(
             'attachments-hint',
@@ -127,8 +147,8 @@ export const AttachmentField = memo(function AttachmentField({
         <Button
           asChild
           variant="outline"
-          borderColor="bright"
-          color="bright"
+          borderColor="forest"
+          color="forest"
           size="lg"
           rounded="full"
         >
