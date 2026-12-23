@@ -22,12 +22,13 @@ export interface SwarmInsect {
   exitX: number;
   exitY: number;
   inside: boolean;
+  gone: boolean;
 }
 
-export const SWARM_PAD = 76;
 export const SWARM_COUNT = 11;
 export const SWARM_IN_MS = 1400;
 export const SWARM_OUT_MS = 1000;
+export const SWARM_INSET = 12;
 
 const PAGE_GREEN = { r: 0x0d, g: 0x1f, b: 0x00 };
 const BRIGHT_GREEN = { r: 0x9f, g: 0xe8, b: 0x70 };
@@ -70,7 +71,7 @@ export function isInsideButton(
   x: number,
   y: number,
   button: SwarmRect,
-  inset = 6,
+  inset = 0,
 ) {
   return (
     x >= button.x + inset &&
@@ -80,54 +81,74 @@ export function isInsideButton(
   );
 }
 
-function pointInside(button: SwarmRect, random: () => number): SwarmPoint {
+function walkBounds(button: SwarmRect) {
+  const insetX = Math.min(SWARM_INSET, button.width / 4);
+  const insetY = Math.min(SWARM_INSET, button.height / 4);
   return {
-    x: between(button.x + 10, button.x + button.width - 10, random),
-    y: between(button.y + 8, button.y + button.height - 8, random),
+    left: button.x + insetX,
+    right: button.x + button.width - insetX,
+    top: button.y + insetY,
+    bottom: button.y + button.height - insetY,
   };
 }
 
-function spawnAround(
-  button: SwarmRect,
-  pad: number,
-  index: number,
-  count: number,
-  random: () => number,
-): SwarmPoint {
-  const angle = (index / count) * Math.PI * 2 + between(-0.25, 0.25, random);
-  const cx = button.x + button.width / 2;
-  const cy = button.y + button.height / 2;
-  const radiusX = button.width / 2 + pad * 0.72;
-  const radiusY = button.height / 2 + pad * 0.72;
-
+function pointInside(button: SwarmRect, random: () => number): SwarmPoint {
+  const bounds = walkBounds(button);
   return {
-    x: cx + Math.cos(angle) * radiusX,
-    y: cy + Math.sin(angle) * radiusY,
+    x: between(bounds.left, bounds.right, random),
+    y: between(bounds.top, bounds.bottom, random),
   };
+}
+
+function nearestExit(button: SwarmRect, point: SwarmPoint): SwarmPoint {
+  const distances = [
+    { x: button.x - 8, y: point.y, d: point.x - button.x },
+    {
+      x: button.x + button.width + 8,
+      y: point.y,
+      d: button.x + button.width - point.x,
+    },
+    { x: point.x, y: button.y - 8, d: point.y - button.y },
+    {
+      x: point.x,
+      y: button.y + button.height + 8,
+      d: button.y + button.height - point.y,
+    },
+  ];
+  distances.sort((a, b) => a.d - b.d);
+  return { x: distances[0].x, y: distances[0].y };
+}
+
+function keepInside(insect: SwarmInsect, button: SwarmRect) {
+  const bounds = walkBounds(button);
+  insect.x = clamp(insect.x, bounds.left, bounds.right);
+  insect.y = clamp(insect.y, bounds.top, bounds.bottom);
+  insect.inside = true;
 }
 
 export function createSwarmInsects(
   button: SwarmRect,
-  pad: number = SWARM_PAD,
   count: number = SWARM_COUNT,
   random: () => number = Math.random,
 ): SwarmInsect[] {
-  return Array.from({ length: count }, (_, index) => {
-    const start = spawnAround(button, pad, index, count, random);
+  return Array.from({ length: count }, () => {
+    const start = pointInside(button, random);
     const target = pointInside(button, random);
+    const exit = nearestExit(button, start);
 
     return {
       x: start.x,
       y: start.y,
       heading: Math.atan2(target.y - start.y, target.x - start.x),
-      size: between(3.6, 5.4, random),
+      size: between(2.8, 3.8, random),
       distance: 0,
-      speed: between(90, 140, random),
+      speed: between(36, 58, random),
       targetX: target.x,
       targetY: target.y,
-      exitX: start.x,
-      exitY: start.y,
-      inside: false,
+      exitX: exit.x,
+      exitY: exit.y,
+      inside: true,
+      gone: false,
     };
   });
 }
@@ -160,21 +181,24 @@ function stepToward(
 export function stepSwarmInsects(
   insects: SwarmInsect[],
   button: SwarmRect,
-  mode: 'enter' | 'wander' | 'leave',
+  mode: 'wander' | 'leave',
   seconds: number,
   random: () => number = Math.random,
 ) {
   insects.forEach((insect) => {
+    if (insect.gone) return;
+
     if (mode === 'leave') {
       stepToward(insect, insect.exitX, insect.exitY, seconds);
       insect.inside = isInsideButton(insect.x, insect.y, button);
+      if (!insect.inside) insect.gone = true;
       return;
     }
 
     const arrived = stepToward(insect, insect.targetX, insect.targetY, seconds);
-    insect.inside = isInsideButton(insect.x, insect.y, button);
+    keepInside(insect, button);
 
-    if ((mode === 'wander' || insect.inside) && arrived) {
+    if (arrived) {
       const next = pointInside(button, random);
       insect.targetX = next.x;
       insect.targetY = next.y;
@@ -184,16 +208,10 @@ export function stepSwarmInsects(
 
 export function swarmFillAmount(insects: SwarmInsect[]) {
   if (insects.length === 0) return 0;
-  const inside = insects.filter((insect) => insect.inside).length;
-  return inside / insects.length;
+  const visible = insects.filter((insect) => !insect.gone).length;
+  return visible / insects.length;
 }
 
-export function swarmHasEntered(insects: SwarmInsect[]) {
-  return insects.length > 0 && insects.every((insect) => insect.inside);
-}
-
-export function swarmHasLeft(insects: SwarmInsect[], button: SwarmRect) {
-  return insects.every(
-    (insect) => !isInsideButton(insect.x, insect.y, button, 0),
-  );
+export function swarmHasLeft(insects: SwarmInsect[]) {
+  return insects.every((insect) => insect.gone);
 }

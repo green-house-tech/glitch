@@ -5,7 +5,6 @@ import { useRef } from 'react';
 
 import { kodeMono, kodeMonoFontFamily } from '@/fonts';
 
-import { SWARM_PAD } from '../submit-swarm';
 import { type SubmitPhase, useSubmitSwarm } from '../use-submit-swarm';
 
 interface SubmitButtonProps {
@@ -54,6 +53,7 @@ export function SubmitButton({
           bg={buttonBg}
           color={buttonColor}
           fontWeight="bold"
+          overflow="hidden"
           _hover={
             phase === 'idle' || phase === 'failed'
               ? { bg: 'bright.hover' }
@@ -68,9 +68,9 @@ export function SubmitButton({
           style={{
             pointerEvents: 'none',
             position: 'absolute',
-            left: -SWARM_PAD,
-            top: -SWARM_PAD,
+            inset: 0,
             zIndex: 1,
+            borderRadius: '9999px',
           }}
         />
       </Box>

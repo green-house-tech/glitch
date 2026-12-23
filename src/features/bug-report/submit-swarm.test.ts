@@ -7,11 +7,10 @@ import {
   isInsideButton,
   stepSwarmInsects,
   swarmFillAmount,
-  swarmHasEntered,
   swarmHasLeft,
 } from './submit-swarm';
 
-const button = { x: 76, y: 76, width: 240, height: 48 };
+const button = { x: 0, y: 0, width: 240, height: 48 };
 
 function mulberry32(seed: number) {
   let value = seed;
@@ -25,36 +24,34 @@ function mulberry32(seed: number) {
 }
 
 describe('submit swarm', () => {
-  it('starts insects outside the button and walks them in', () => {
+  it('starts insects inside the button and keeps them there', () => {
     const random = mulberry32(7);
-    const insects = createSwarmInsects(button, 76, 8, random);
+    const insects = createSwarmInsects(button, 8, random);
 
     expect(insects).toHaveLength(8);
     expect(
-      insects.every((insect) => !isInsideButton(insect.x, insect.y, button)),
+      insects.every((insect) => isInsideButton(insect.x, insect.y, button)),
     ).toBe(true);
 
     for (let step = 0; step < 80; step += 1) {
-      stepSwarmInsects(insects, button, 'enter', 0.05, random);
+      stepSwarmInsects(insects, button, 'wander', 0.05, random);
     }
 
-    expect(swarmHasEntered(insects)).toBe(true);
+    expect(
+      insects.every((insect) => isInsideButton(insect.x, insect.y, button)),
+    ).toBe(true);
     expect(swarmFillAmount(insects)).toBe(1);
   });
 
-  it('walks insects back out of the button', () => {
+  it('lets insects leave without staying visible inside', () => {
     const random = mulberry32(11);
-    const insects = createSwarmInsects(button, 76, 8, random);
-
-    for (let step = 0; step < 80; step += 1) {
-      stepSwarmInsects(insects, button, 'enter', 0.05, random);
-    }
+    const insects = createSwarmInsects(button, 8, random);
 
     for (let step = 0; step < 80; step += 1) {
       stepSwarmInsects(insects, button, 'leave', 0.05, random);
     }
 
-    expect(swarmHasLeft(insects, button)).toBe(true);
+    expect(swarmHasLeft(insects)).toBe(true);
     expect(swarmFillAmount(insects)).toBe(0);
   });
 

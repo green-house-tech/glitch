@@ -8,12 +8,10 @@ import {
   createSwarmInsects,
   SWARM_IN_MS,
   SWARM_OUT_MS,
-  SWARM_PAD,
   type SwarmInsect,
   type SwarmRect,
   stepSwarmInsects,
   swarmFillAmount,
-  swarmHasEntered,
   swarmHasLeft,
 } from './submit-swarm';
 
@@ -44,18 +42,17 @@ function readButtonRect(
   };
 }
 
-function placeInside(insects: SwarmInsect[]) {
-  insects.forEach((insect) => {
-    insect.x = insect.targetX;
-    insect.y = insect.targetY;
-    insect.inside = true;
-  });
-}
-
 function fillForPhase(phase: SubmitPhase, animatedFill: number) {
   if (phase === 'idle' || phase === 'failed') return 0;
   if (phase === 'success' || phase === 'loading') return 1;
   return animatedFill;
+}
+
+function clipToButton(context: CanvasRenderingContext2D, button: SwarmRect) {
+  const radius = button.height / 2;
+  context.beginPath();
+  context.roundRect(button.x, button.y, button.width, button.height, radius);
+  context.clip();
 }
 
 export function useSubmitSwarm({
@@ -97,8 +94,8 @@ export function useSubmitSwarm({
     }
 
     const ratio = window.devicePixelRatio || 1;
-    const width = button!.clientWidth + SWARM_PAD * 2;
-    const height = button!.clientHeight + SWARM_PAD * 2;
+    const width = button!.clientWidth;
+    const height = button!.clientHeight;
     canvas!.style.width = `${width}px`;
     canvas!.style.height = `${height}px`;
     canvas!.width = width * ratio;
@@ -116,9 +113,6 @@ export function useSubmitSwarm({
 
     if (phase === 'swarming' || insectsRef.current.length === 0) {
       insectsRef.current = createSwarmInsects(buttonRect);
-      if (phase === 'loading' || phase === 'leaving') {
-        placeInside(insectsRef.current);
-      }
     }
 
     let frame = 0;
@@ -128,7 +122,10 @@ export function useSubmitSwarm({
 
     function render() {
       context!.clearRect(0, 0, width, height);
+      context!.save();
+      clipToButton(context!, buttonRectRef.current ?? buttonRect);
       insectsRef.current.forEach((insect) => {
+        if (insect.gone) return;
         drawInsect(context!, {
           ...insect,
           progress: 0,
@@ -136,12 +133,12 @@ export function useSubmitSwarm({
           trailIndex: 0,
         });
       });
+      context!.restore();
     }
 
     function finishSwarm() {
       if (finished) return;
       finished = true;
-      placeInside(insectsRef.current);
       setAnimatedFill(1);
       onSwarmCompleteRef.current();
     }
@@ -165,9 +162,9 @@ export function useSubmitSwarm({
       const rect = buttonRectRef.current ?? buttonRect;
 
       if (current === 'swarming') {
-        stepSwarmInsects(insects, rect, 'enter', seconds);
-        setAnimatedFill(swarmFillAmount(insects));
-        if (swarmHasEntered(insects) || elapsedMs >= SWARM_IN_MS) {
+        stepSwarmInsects(insects, rect, 'wander', seconds);
+        setAnimatedFill(Math.min(1, elapsedMs / SWARM_IN_MS));
+        if (elapsedMs >= SWARM_IN_MS) {
           render();
           finishSwarm();
           return;
@@ -177,7 +174,7 @@ export function useSubmitSwarm({
       } else if (current === 'leaving') {
         stepSwarmInsects(insects, rect, 'leave', seconds);
         setAnimatedFill(swarmFillAmount(insects));
-        if (swarmHasLeft(insects, rect) || elapsedMs >= SWARM_OUT_MS) {
+        if (swarmHasLeft(insects) || elapsedMs >= SWARM_OUT_MS) {
           finishLeave();
           return;
         }
