@@ -64,8 +64,24 @@ describe('submit swarm', () => {
     expect(Math.max(...insects.map((insect) => insect.x))).toBeGreaterThan(
       button.width * 0.7,
     );
-    expect(swarmHasFilled(insects, button)).toBe(true);
-    expect(swarmFillAmount(insects, button)).toBeGreaterThan(0.9);
+    expect(insects.some((insect) => insect.settled)).toBe(true);
+
+    const stopped = insects.filter((insect) => insect.settled);
+    expect(stopped.length).toBeGreaterThan(0);
+    const stoppedDistance = stopped.map((insect) => insect.distance);
+
+    for (let step = 0; step < 12; step += 1) {
+      stepSwarmInsects(insects, button, 'fill', 0.05, random, 6000 + step * 50);
+      expect(swarmHasOverlap(insects)).toBe(false);
+    }
+
+    const stoppedX = stopped.map((insect) => insect.x);
+    stopped.forEach((insect, index) => {
+      expect(insect.heading).toBeGreaterThan(-0.5);
+      expect(insect.distance).toBeGreaterThan(stoppedDistance[index]);
+      expect(insect.x).toBeGreaterThan(button.width * 0.55);
+      expect(insect.x).toBe(stoppedX[index]);
+    });
   });
 
   it('lets insects leave without staying visible inside', () => {

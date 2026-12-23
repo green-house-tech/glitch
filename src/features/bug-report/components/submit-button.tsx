@@ -27,7 +27,7 @@ export function SubmitButton({
   onLeaveComplete,
 }: SubmitButtonProps) {
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const { canvasRef, buttonBg, buttonColor } = useSubmitSwarm({
+  const { canvasRef, buttonBg, buttonColor, showSent } = useSubmitSwarm({
     buttonRef,
     phase,
     onSwarmComplete,
@@ -35,7 +35,6 @@ export function SubmitButton({
   });
   const busy =
     phase === 'swarming' || phase === 'loading' || phase === 'leaving';
-  const showSent = phase === 'success';
 
   return (
     <Box>

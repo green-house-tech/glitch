@@ -99,13 +99,14 @@ function drawBody(
   context: CanvasRenderingContext2D,
   insect: Insect,
   color: string,
+  alpha: number,
 ) {
   const { x, y, heading, size, distance } = insect;
 
   context.save();
   context.translate(x, y);
   context.rotate(heading);
-  context.globalAlpha = 0.95;
+  context.globalAlpha = alpha;
   context.fillStyle = color;
   context.strokeStyle = color;
   context.lineWidth = 1.2;
@@ -136,6 +137,7 @@ export function drawInsect(
   context: CanvasRenderingContext2D,
   insect: Insect,
   color = BODY_COLOR,
+  alpha = 0.95,
 ) {
-  drawBody(context, insect, color);
+  drawBody(context, insect, color, alpha);
 }

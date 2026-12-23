@@ -6,6 +6,7 @@ import {
   buttonFillColor,
   buttonTextColor,
   createSwarmInsects,
+  SWARM_FADE_MS,
   SWARM_IN_MS,
   SWARM_INSECT_COLOR,
   SWARM_MIN_MS,
@@ -48,8 +49,7 @@ function readButtonRect(
 
 function fillForPhase(phase: SubmitPhase, animatedFill: number) {
   if (phase === 'idle' || phase === 'failed') return 0;
-  if (phase === 'success') return 1;
-  if (phase === 'loading') return FILL_DARKEN_CAP;
+  if (phase === 'loading') return Math.max(animatedFill, FILL_DARKEN_CAP);
   return animatedFill;
 }
 
@@ -69,7 +69,10 @@ export function useSubmitSwarm({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const insectsRef = useRef<SwarmInsect[]>([]);
   const buttonRectRef = useRef<SwarmRect | null>(null);
+  const swarmStartedAtRef = useRef<number | null>(null);
+  const fillRef = useRef(0);
   const [animatedFill, setAnimatedFill] = useState(0);
+  const [fadeDone, setFadeDone] = useState(false);
   const phaseRef = useRef(phase);
   const onSwarmCompleteRef = useRef(onSwarmComplete);
   const onLeaveCompleteRef = useRef(onLeaveComplete);
@@ -92,7 +95,20 @@ export function useSubmitSwarm({
     if (!canAnimate) {
       if (phase === 'swarming') onSwarmCompleteRef.current();
       if (phase === 'leaving') onLeaveCompleteRef.current();
-      if (phase === 'success' || phase === 'idle' || phase === 'failed') {
+      if (phase === 'success') {
+        insectsRef.current = [];
+        fillRef.current = 1;
+        context?.clearRect(0, 0, canvas?.width ?? 0, canvas?.height ?? 0);
+        const frame = requestAnimationFrame(() => {
+          setAnimatedFill(1);
+          setFadeDone(true);
+        });
+        return () => cancelAnimationFrame(frame);
+      }
+      if (phase === 'idle' || phase === 'failed') {
+        insectsRef.current = [];
+        swarmStartedAtRef.current = null;
+        fillRef.current = 0;
         context?.clearRect(0, 0, canvas?.width ?? 0, canvas?.height ?? 0);
       }
       return;
@@ -110,23 +126,39 @@ export function useSubmitSwarm({
     const buttonRect = readButtonRect(button!, canvas!);
     buttonRectRef.current = buttonRect;
 
-    if (phase === 'idle' || phase === 'failed' || phase === 'success') {
+    if (phase === 'idle' || phase === 'failed') {
       insectsRef.current = [];
+      swarmStartedAtRef.current = null;
+      fillRef.current = 0;
       context!.clearRect(0, 0, width, height);
       return;
     }
 
+    if (phase === 'success' && insectsRef.current.length === 0) {
+      fillRef.current = 1;
+      context!.clearRect(0, 0, width, height);
+      const frame = requestAnimationFrame(() => {
+        setAnimatedFill(1);
+        setFadeDone(true);
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+
     if (phase === 'swarming' || insectsRef.current.length === 0) {
       insectsRef.current = createSwarmInsects(buttonRect);
+      swarmStartedAtRef.current = performance.now();
     }
 
     let frame = 0;
     let previousTime: number | null = null;
     let elapsedMs = 0;
-    const startedAt = performance.now();
+    let phaseElapsedMs = 0;
+    let fadeMs = 0;
+    const phaseStartedAt = performance.now();
+    const fadeFrom = fillRef.current;
     let finished = false;
 
-    function render() {
+    function render(alpha = 0.95) {
       context!.clearRect(0, 0, width, height);
       context!.save();
       clipToButton(context!, buttonRectRef.current ?? buttonRect);
@@ -141,6 +173,7 @@ export function useSubmitSwarm({
             trailIndex: 0,
           },
           SWARM_INSECT_COLOR,
+          alpha,
         );
       });
       context!.restore();
@@ -149,6 +182,7 @@ export function useSubmitSwarm({
     function finishSwarm() {
       if (finished) return;
       finished = true;
+      fillRef.current = FILL_DARKEN_CAP;
       setAnimatedFill(FILL_DARKEN_CAP);
       onSwarmCompleteRef.current();
     }
@@ -157,6 +191,7 @@ export function useSubmitSwarm({
       if (finished) return;
       finished = true;
       insectsRef.current = [];
+      fillRef.current = 0;
       setAnimatedFill(0);
       context!.clearRect(0, 0, width, height);
       onLeaveCompleteRef.current();
@@ -166,7 +201,11 @@ export function useSubmitSwarm({
       const elapsed = previousTime === null ? 0 : (time - previousTime) / 1000;
       previousTime = time;
       const seconds = Math.min(elapsed, MAX_FRAME_SECONDS);
-      elapsedMs = performance.now() - startedAt;
+      elapsedMs =
+        swarmStartedAtRef.current === null
+          ? 0
+          : performance.now() - swarmStartedAtRef.current;
+      phaseElapsedMs = performance.now() - phaseStartedAt;
       const current = phaseRef.current;
       const insects = insectsRef.current;
       const rect = buttonRectRef.current ?? buttonRect;
@@ -180,9 +219,12 @@ export function useSubmitSwarm({
           Math.random,
           elapsedMs,
         );
-        setAnimatedFill(
-          Math.min(FILL_DARKEN_CAP, swarmFillAmount(insects, rect)),
+        const nextFill = Math.min(
+          FILL_DARKEN_CAP,
+          swarmFillAmount(insects, rect),
         );
+        fillRef.current = nextFill;
+        setAnimatedFill(nextFill);
         const filled = swarmHasFilled(insects, rect);
         const waited = elapsedMs >= SWARM_MIN_MS;
         if ((filled && waited) || elapsedMs >= SWARM_IN_MS) {
@@ -197,17 +239,45 @@ export function useSubmitSwarm({
           'fill',
           seconds,
           Math.random,
-          Math.max(elapsedMs, 2200),
+          elapsedMs,
         );
       } else if (current === 'leaving') {
         stepSwarmInsects(insects, rect, 'leave', seconds);
-        setAnimatedFill(
-          Math.min(FILL_DARKEN_CAP, swarmFillAmount(insects, rect)),
+        const nextFill = Math.min(
+          FILL_DARKEN_CAP,
+          swarmFillAmount(insects, rect),
         );
-        if (swarmHasLeft(insects) || elapsedMs >= SWARM_OUT_MS) {
+        fillRef.current = nextFill;
+        setAnimatedFill(nextFill);
+        if (swarmHasLeft(insects) || phaseElapsedMs >= SWARM_OUT_MS) {
           finishLeave();
           return;
         }
+      } else if (current === 'success') {
+        fadeMs += seconds * 1000;
+        stepSwarmInsects(
+          insects,
+          rect,
+          'fill',
+          seconds,
+          Math.random,
+          elapsedMs,
+        );
+        const amount = Math.min(1, fadeMs / SWARM_FADE_MS);
+        const nextFill = fadeFrom + (1 - fadeFrom) * amount;
+        fillRef.current = nextFill;
+        setAnimatedFill(nextFill);
+        render(0.95 * (1 - amount));
+        if (amount >= 1) {
+          insectsRef.current = [];
+          fillRef.current = 1;
+          setAnimatedFill(1);
+          setFadeDone(true);
+          context!.clearRect(0, 0, width, height);
+          return;
+        }
+        frame = requestAnimationFrame(animate);
+        return;
       }
 
       render();
@@ -222,11 +292,13 @@ export function useSubmitSwarm({
     };
   }, [buttonRef, phase]);
 
-  const fill = fillForPhase(phase, animatedFill);
+  const fill =
+    phase === 'success' && fadeDone ? 1 : fillForPhase(phase, animatedFill);
 
   return {
     canvasRef,
     buttonBg: buttonFillColor(fill),
     buttonColor: buttonTextColor(fill),
+    showSent: phase === 'success' && fadeDone,
   };
 }
