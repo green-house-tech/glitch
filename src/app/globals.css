@@ -11,6 +11,12 @@ body {
     height: 100%;
     overflow: hidden;
   }
+
+  html:has([data-font-preview]),
+  body:has([data-font-preview]) {
+    height: auto;
+    overflow: auto;
+  }
 }
 
 :focus-visible {
