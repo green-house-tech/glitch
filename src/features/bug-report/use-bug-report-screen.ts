@@ -23,7 +23,7 @@ import {
   MAX_DESCRIPTION_LENGTH,
 } from './schema';
 import { submitBugReport } from './submit-client';
-import { SWARM_MIN_MS } from './submit-swarm';
+import { SWARM_HOLD_MS } from './submit-swarm';
 import type { SubmitPhase } from './use-submit-swarm';
 
 export interface BugReportScreenProps {
@@ -149,29 +149,26 @@ export function useBugReportScreen({
     [dictionary],
   );
 
-  const applyOutcome = useCallback(
-    (outcome: 'success' | 'fail') => {
-      if (outcome === 'success') {
-        setSubmitError(undefined);
-        setPhase('success');
-        return;
-      }
-
-      setPhase('leaving');
-    },
-    [setPhase],
-  );
+  const applyOutcome = useCallback(() => {
+    setPhase('leaving');
+  }, [setPhase]);
 
   const onSwarmComplete = useCallback(() => {
     if (phaseRef.current !== 'swarming') return;
     swarmDoneRef.current = true;
     setPhase('loading');
     const outcome = outcomeRef.current;
-    const waited = Date.now() - submitStartedAtRef.current >= SWARM_MIN_MS;
-    if (outcome && waited) applyOutcome(outcome);
+    const waited = Date.now() - submitStartedAtRef.current >= SWARM_HOLD_MS;
+    if (outcome && waited) applyOutcome();
   }, [applyOutcome, setPhase]);
 
   const onLeaveComplete = useCallback(() => {
+    if (outcomeRef.current === 'success') {
+      setSubmitError(undefined);
+      setPhase('success');
+      return;
+    }
+
     setSubmitError(dictionary.submitFailed);
     setPhase('failed');
   }, [dictionary.submitFailed, setPhase]);
@@ -191,7 +188,7 @@ export function useBugReportScreen({
       outcomeRef.current = 'fail';
     }
 
-    const remainingMs = SWARM_MIN_MS - (Date.now() - startedAt);
+    const remainingMs = SWARM_HOLD_MS - (Date.now() - startedAt);
     if (remainingMs > 0) {
       await new Promise((resolve) => {
         setTimeout(resolve, remainingMs);
@@ -202,7 +199,7 @@ export function useBugReportScreen({
       swarmDoneRef.current &&
       (phaseRef.current === 'swarming' || phaseRef.current === 'loading')
     ) {
-      applyOutcome(outcomeRef.current);
+      applyOutcome();
     }
   }, [applyOutcome, setPhase, submitDelayMs, submitFails]);
 

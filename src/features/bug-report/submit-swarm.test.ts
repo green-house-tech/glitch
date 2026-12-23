@@ -5,11 +5,14 @@ import {
   buttonTextColor,
   createSwarmInsects,
   isInsideButton,
+  settleSwarmInsects,
   stepSwarmInsects,
+  SWARM_CROSS_MS,
+  SWARM_EXIT_MS,
   SWARM_INSECT_COLOR,
-  swarmFillAmount,
-  swarmHasFilled,
+  SWARM_REST_MS,
   swarmCountFor,
+  swarmHasArrived,
   swarmHasLeft,
   swarmHasOverlap,
 } from './submit-swarm';
@@ -28,10 +31,11 @@ function mulberry32(seed: number) {
 }
 
 describe('submit swarm', () => {
-  it('starts on the left and fills the button toward the right', () => {
+  it('crosses to the right, rests in place, then leaves through the right', () => {
     const random = mulberry32(7);
     const count = swarmCountFor(button);
     const insects = createSwarmInsects(button, count, random);
+    const startMaxX = Math.max(...insects.map((insect) => insect.x));
 
     expect(insects).toHaveLength(count);
     expect(count).toBeGreaterThan(26);
@@ -41,96 +45,72 @@ describe('submit swarm', () => {
     expect(insects.every((insect) => insect.x < button.width / 2)).toBe(true);
     expect(swarmHasOverlap(insects)).toBe(false);
     expect(SWARM_INSECT_COLOR).toBe('#0D1F00');
-    expect(swarmHasFilled(insects, button)).toBe(false);
-    expect(swarmFillAmount(insects, button)).toBeLessThan(0.98);
+    expect(SWARM_CROSS_MS).toBe(1000);
+    expect(SWARM_REST_MS).toBe(1000);
+    expect(SWARM_EXIT_MS).toBe(1000);
 
-    for (let step = 0; step < 16; step += 1) {
-      stepSwarmInsects(insects, button, 'fill', 0.05, random, step * 50);
+    const crossSteps = Math.round(SWARM_CROSS_MS / 50);
+    for (let step = 0; step < crossSteps; step += 1) {
+      stepSwarmInsects(insects, button, 'cross', 0.05, random);
       expect(swarmHasOverlap(insects)).toBe(false);
     }
 
-    const midXs = insects
-      .filter((insect) => insect.spawned)
-      .map((insect) => insect.x);
-    expect(Math.max(...midXs)).toBeGreaterThan(button.width / 3);
-
-    let filledAt = -1;
-    for (let step = 16; step < 120; step += 1) {
-      stepSwarmInsects(insects, button, 'fill', 0.05, random, step * 50);
-      expect(swarmHasOverlap(insects)).toBe(false);
-      if (filledAt < 0 && swarmHasFilled(insects, button)) filledAt = step;
-    }
-
-    expect(filledAt).toBeGreaterThan(16);
-    expect(
-      insects.every((insect) => isInsideButton(insect.x, insect.y, button)),
-    ).toBe(true);
+    expect(Math.max(...insects.map((insect) => insect.x))).toBeGreaterThan(
+      startMaxX,
+    );
     expect(Math.max(...insects.map((insect) => insect.x))).toBeGreaterThan(
       button.width * 0.7,
     );
-    expect(insects.some((insect) => insect.settled)).toBe(true);
 
-    const stopped = insects.filter((insect) => insect.settled);
-    expect(stopped.length).toBeGreaterThan(0);
-    const stoppedDistance = stopped.map((insect) => insect.distance);
+    settleSwarmInsects(insects, button);
+    expect(swarmHasArrived(insects)).toBe(true);
+    expect(swarmHasOverlap(insects)).toBe(false);
 
-    for (let step = 0; step < 12; step += 1) {
-      stepSwarmInsects(insects, button, 'fill', 0.05, random, 6000 + step * 50);
+    const restX = insects.map((insect) => insect.x);
+    const restY = insects.map((insect) => insect.y);
+    const restDistance = insects.map((insect) => insect.distance);
+    const restSteps = Math.round(SWARM_REST_MS / 50);
+
+    for (let step = 0; step < restSteps; step += 1) {
+      stepSwarmInsects(insects, button, 'rest', 0.05, random);
       expect(swarmHasOverlap(insects)).toBe(false);
     }
 
-    const stoppedX = stopped.map((insect) => insect.x);
-    stopped.forEach((insect, index) => {
-      expect(insect.heading).toBeGreaterThan(-0.5);
-      expect(insect.distance).toBeGreaterThan(stoppedDistance[index]);
-      expect(insect.x).toBeGreaterThan(button.width * 0.55);
-      expect(insect.x).toBe(stoppedX[index]);
+    insects.forEach((insect, index) => {
+      expect(insect.x).toBe(restX[index]);
+      expect(insect.y).toBe(restY[index]);
+      expect(insect.distance).toBeGreaterThan(restDistance[index]);
     });
 
-    const held = createSwarmInsects(button, count, mulberry32(7));
-    const heldRandom = mulberry32(7);
-    let heldFilled = false;
-    for (let step = 0; step < 80; step += 1) {
-      stepSwarmInsects(held, button, 'fill', 0.05, heldRandom, step * 50);
-      if (!swarmHasFilled(held, button)) continue;
-      heldFilled = true;
-      break;
-    }
-    expect(heldFilled).toBe(true);
-    const heldMinX = Math.min(...held.map((insect) => insect.x));
-
-    for (let step = 0; step < 20; step += 1) {
-      stepSwarmInsects(
-        held,
-        button,
-        'hold',
-        0.05,
-        heldRandom,
-        4000 + step * 50,
-      );
-      expect(swarmHasOverlap(held)).toBe(false);
+    const exitSteps = Math.round(SWARM_EXIT_MS / 50) + 8;
+    for (let step = 0; step < exitSteps; step += 1) {
+      const before = insects
+        .filter((insect) => !insect.gone)
+        .map((insect) => insect.x);
+      stepSwarmInsects(insects, button, 'leave', 0.05, random);
+      insects.forEach((insect) => {
+        if (insect.gone) return;
+        expect(insect.x).toBeGreaterThanOrEqual(Math.min(...before) - 0.01);
+      });
     }
 
-    expect(Math.min(...held.map((insect) => insect.x))).toBeGreaterThan(
-      heldMinX - 1,
-    );
-    expect(swarmHasFilled(held, button)).toBe(true);
+    expect(swarmHasLeft(insects)).toBe(true);
   });
 
   it('lets insects leave without staying visible inside', () => {
     const random = mulberry32(11);
     const insects = createSwarmInsects(button, 12, random);
 
-    for (let step = 0; step < 40; step += 1) {
-      stepSwarmInsects(insects, button, 'fill', 0.05, random, step * 50);
+    for (let step = 0; step < 20; step += 1) {
+      stepSwarmInsects(insects, button, 'cross', 0.05, random);
     }
+    settleSwarmInsects(insects, button);
 
-    for (let step = 0; step < 80; step += 1) {
+    for (let step = 0; step < 40; step += 1) {
       stepSwarmInsects(insects, button, 'leave', 0.05, random);
     }
 
     expect(swarmHasLeft(insects)).toBe(true);
-    expect(swarmFillAmount(insects, button)).toBe(0);
   });
 
   it('shifts the button toward the page green and uses white text when filled', () => {
