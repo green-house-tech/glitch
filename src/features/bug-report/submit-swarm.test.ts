@@ -42,6 +42,7 @@ describe('submit swarm', () => {
     expect(swarmHasOverlap(insects)).toBe(false);
     expect(SWARM_INSECT_COLOR).toBe('#0D1F00');
     expect(swarmHasFilled(insects, button)).toBe(false);
+    expect(swarmFillAmount(insects, button)).toBeLessThan(0.98);
 
     for (let step = 0; step < 16; step += 1) {
       stepSwarmInsects(insects, button, 'fill', 0.05, random, step * 50);
@@ -53,11 +54,14 @@ describe('submit swarm', () => {
       .map((insect) => insect.x);
     expect(Math.max(...midXs)).toBeGreaterThan(button.width / 3);
 
+    let filledAt = -1;
     for (let step = 16; step < 120; step += 1) {
       stepSwarmInsects(insects, button, 'fill', 0.05, random, step * 50);
       expect(swarmHasOverlap(insects)).toBe(false);
+      if (filledAt < 0 && swarmHasFilled(insects, button)) filledAt = step;
     }
 
+    expect(filledAt).toBeGreaterThan(16);
     expect(
       insects.every((insect) => isInsideButton(insect.x, insect.y, button)),
     ).toBe(true);
@@ -82,6 +86,35 @@ describe('submit swarm', () => {
       expect(insect.x).toBeGreaterThan(button.width * 0.55);
       expect(insect.x).toBe(stoppedX[index]);
     });
+
+    const held = createSwarmInsects(button, count, mulberry32(7));
+    const heldRandom = mulberry32(7);
+    let heldFilled = false;
+    for (let step = 0; step < 80; step += 1) {
+      stepSwarmInsects(held, button, 'fill', 0.05, heldRandom, step * 50);
+      if (!swarmHasFilled(held, button)) continue;
+      heldFilled = true;
+      break;
+    }
+    expect(heldFilled).toBe(true);
+    const heldMinX = Math.min(...held.map((insect) => insect.x));
+
+    for (let step = 0; step < 20; step += 1) {
+      stepSwarmInsects(
+        held,
+        button,
+        'hold',
+        0.05,
+        heldRandom,
+        4000 + step * 50,
+      );
+      expect(swarmHasOverlap(held)).toBe(false);
+    }
+
+    expect(Math.min(...held.map((insect) => insect.x))).toBeGreaterThan(
+      heldMinX - 1,
+    );
+    expect(swarmHasFilled(held, button)).toBe(true);
   });
 
   it('lets insects leave without staying visible inside', () => {

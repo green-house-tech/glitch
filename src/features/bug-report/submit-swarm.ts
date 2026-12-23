@@ -549,7 +549,7 @@ function stopAtFarEdge(insects: SwarmInsect[], button: SwarmRect) {
 export function stepSwarmInsects(
   insects: SwarmInsect[],
   button: SwarmRect,
-  mode: 'fill' | 'wander' | 'leave',
+  mode: 'fill' | 'wander' | 'leave' | 'hold',
   seconds: number,
   random: () => number = Math.random,
   elapsedMs = Number.POSITIVE_INFINITY,
@@ -599,9 +599,13 @@ export function stepSwarmInsects(
     }
   });
 
+  if (mode === 'hold') {
+    holdSwarmInsects(insects, button);
+  }
+
   if (mode !== 'leave') {
     separateInsects(insects, button);
-    stopAtFarEdge(insects, button);
+    if (mode !== 'hold') stopAtFarEdge(insects, button);
     separateInsects(insects, button);
     resolveOverlaps(insects, button);
   }
@@ -638,12 +642,36 @@ export function swarmFillAmount(insects: SwarmInsect[], button: SwarmRect) {
 export function swarmHasFilled(insects: SwarmInsect[], button: SwarmRect) {
   const visible = visibleInsects(insects);
   if (visible.length === 0) return false;
+  if (insects.some((insect) => !insect.spawned && !insect.gone)) return false;
 
   const bounds = walkBounds(button);
+  const span = Math.max(bounds.right - bounds.left, 1);
   const reachedRight = visible.some(
     (insect) => insect.settled || insect.x >= bounds.right - 18,
   );
-  return reachedRight && swarmFillAmount(insects, button) >= 0.7;
+  const left = visible.some((insect) => insect.x <= bounds.left + span * 0.28);
+  const middle = visible.some(
+    (insect) =>
+      insect.x > bounds.left + span * 0.28 &&
+      insect.x < bounds.left + span * 0.72,
+  );
+
+  return (
+    reachedRight && left && middle && swarmFillAmount(insects, button) >= 0.98
+  );
+}
+
+export function holdSwarmInsects(insects: SwarmInsect[], button: SwarmRect) {
+  const bounds = walkBounds(button);
+  insects.forEach((insect) => {
+    if (!insect.spawned || insect.gone || insect.settled) return;
+    insect.x = clamp(insect.x, bounds.left, bounds.right);
+    insect.y = clamp(insect.y, bounds.top, bounds.bottom);
+    insect.homeX = insect.x;
+    insect.homeY = insect.y;
+    insect.settled = true;
+    insect.heading = 0;
+  });
 }
 
 export function swarmHasLeft(insects: SwarmInsect[]) {

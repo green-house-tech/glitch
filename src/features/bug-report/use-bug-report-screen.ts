@@ -61,6 +61,8 @@ export function useBugReportScreen({
   const dictionary = dictionaries[initialLocale];
   const outcomeRef = useRef<'success' | 'fail' | null>(null);
   const phaseRef = useRef<SubmitPhase>('idle');
+  const swarmDoneRef = useRef(false);
+  const submitStartedAtRef = useRef(0);
 
   const { control, register, handleSubmit, trigger, formState, subscribe } =
     useForm<BugReportValues>({
@@ -162,8 +164,12 @@ export function useBugReportScreen({
 
   const onSwarmComplete = useCallback(() => {
     if (phaseRef.current !== 'swarming') return;
+    swarmDoneRef.current = true;
     setPhase('loading');
-  }, [setPhase]);
+    const outcome = outcomeRef.current;
+    const waited = Date.now() - submitStartedAtRef.current >= SWARM_MIN_MS;
+    if (outcome && waited) applyOutcome(outcome);
+  }, [applyOutcome, setPhase]);
 
   const onLeaveComplete = useCallback(() => {
     setSubmitError(dictionary.submitFailed);
@@ -172,9 +178,11 @@ export function useBugReportScreen({
 
   const sendReport = useCallback(async () => {
     outcomeRef.current = null;
+    swarmDoneRef.current = false;
     setSubmitError(undefined);
     setPhase('swarming');
     const startedAt = Date.now();
+    submitStartedAtRef.current = startedAt;
 
     try {
       await submitBugReport({ fail: submitFails, delayMs: submitDelayMs });
@@ -190,7 +198,10 @@ export function useBugReportScreen({
       });
     }
 
-    if (phaseRef.current === 'swarming' || phaseRef.current === 'loading') {
+    if (
+      swarmDoneRef.current &&
+      (phaseRef.current === 'swarming' || phaseRef.current === 'loading')
+    ) {
       applyOutcome(outcomeRef.current);
     }
   }, [applyOutcome, setPhase, submitDelayMs, submitFails]);
