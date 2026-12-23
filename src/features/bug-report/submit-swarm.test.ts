@@ -9,6 +9,7 @@ import {
   SWARM_INSECT_COLOR,
   swarmFillAmount,
   swarmHasFilled,
+  swarmCountFor,
   swarmHasLeft,
   swarmHasOverlap,
 } from './submit-swarm';
@@ -29,9 +30,11 @@ function mulberry32(seed: number) {
 describe('submit swarm', () => {
   it('starts on the left and fills the button toward the right', () => {
     const random = mulberry32(7);
-    const insects = createSwarmInsects(button, 26, random);
+    const count = swarmCountFor(button);
+    const insects = createSwarmInsects(button, count, random);
 
-    expect(insects).toHaveLength(26);
+    expect(insects).toHaveLength(count);
+    expect(count).toBeGreaterThan(26);
     expect(
       insects.every((insect) => isInsideButton(insect.x, insect.y, button)),
     ).toBe(true);
