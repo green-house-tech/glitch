@@ -10,6 +10,17 @@ export interface Trail {
   dash: number[];
 }
 
+export interface Diagonal {
+  from: Point;
+  to: Point;
+}
+
+export interface Grid {
+  xs: number[];
+  ys: number[];
+  diagonals: Diagonal[];
+}
+
 export interface Insect {
   x: number;
   y: number;
@@ -27,13 +38,30 @@ export interface Bounds {
   height: number;
 }
 
-const SAMPLE_STEP = 8;
-const EDGE_INSET = 18;
+interface Node {
+  col: number;
+  row: number;
+}
+
+const CELL = 88;
+const MARGIN = 28;
 const CENTER_INSET_X = 0.22;
 const CENTER_INSET_Y = 0.16;
 const TRAIL_STYLES = [
-  [1, 7],
-  [7, 7],
+  [2, 8],
+  [6, 8],
+];
+const ORTHOGONAL: Node[] = [
+  { col: 1, row: 0 },
+  { col: -1, row: 0 },
+  { col: 0, row: 1 },
+  { col: 0, row: -1 },
+];
+const DIAGONAL: Node[] = [
+  { col: 1, row: 1 },
+  { col: 1, row: -1 },
+  { col: -1, row: 1 },
+  { col: -1, row: -1 },
 ];
 
 function between(min: number, max: number, random: () => number) {
@@ -44,8 +72,12 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
 
-function wrapAngle(angle: number) {
-  return Math.atan2(Math.sin(angle), Math.cos(angle));
+function axisPositions(size: number) {
+  const span = Math.max(size - MARGIN * 2, CELL);
+  const steps = Math.max(2, Math.floor(span / CELL));
+  const used = steps * CELL;
+  const origin = (size - used) / 2;
+  return Array.from({ length: steps + 1 }, (_, index) => origin + index * CELL);
 }
 
 export function getInsectCount({ width, height }: Bounds) {
@@ -65,76 +97,92 @@ export function isInCenterFormZone(
   );
 }
 
-function spawnOnEdge(bounds: Bounds, random: () => number): Point {
-  const band = Math.min(bounds.width, bounds.height) * 0.12;
-  const edge = Math.floor(random() * 4);
+export function createGrid(bounds: Bounds): Grid {
+  const xs = axisPositions(bounds.width);
+  const ys = axisPositions(bounds.height);
+  const diagonals: Diagonal[] = [];
 
-  if (edge === 0) {
-    return {
-      x: between(EDGE_INSET, bounds.width - EDGE_INSET, random),
-      y: between(EDGE_INSET, band, random),
-    };
+  for (let row = 0; row < ys.length - 1; row += 1) {
+    for (let col = 0; col < xs.length - 1; col += 1) {
+      if ((col + row) % 3 !== 0) continue;
+
+      if ((col + row) % 2 === 0) {
+        diagonals.push({
+          from: { x: xs[col], y: ys[row] },
+          to: { x: xs[col + 1], y: ys[row + 1] },
+        });
+      } else {
+        diagonals.push({
+          from: { x: xs[col + 1], y: ys[row] },
+          to: { x: xs[col], y: ys[row + 1] },
+        });
+      }
+    }
   }
-  if (edge === 1) {
-    return {
-      x: between(EDGE_INSET, bounds.width - EDGE_INSET, random),
-      y: between(bounds.height - band, bounds.height - EDGE_INSET, random),
-    };
-  }
-  if (edge === 2) {
-    return {
-      x: between(EDGE_INSET, band, random),
-      y: between(EDGE_INSET, bounds.height - EDGE_INSET, random),
-    };
-  }
-  return {
-    x: between(bounds.width - band, bounds.width - EDGE_INSET, random),
-    y: between(EDGE_INSET, bounds.height - EDGE_INSET, random),
-  };
+
+  return { xs, ys, diagonals };
 }
 
-function headingAlongEdge(point: Point, bounds: Bounds, random: () => number) {
-  const fromLeft = point.x;
-  const fromRight = bounds.width - point.x;
-  const fromTop = point.y;
-  const fromBottom = bounds.height - point.y;
-  const nearest = Math.min(fromLeft, fromRight, fromTop, fromBottom);
-  const along = between(-0.7, 0.7, random);
-
-  if (nearest === fromTop) return Math.PI / 2 + along;
-  if (nearest === fromBottom) return -Math.PI / 2 + along;
-  if (nearest === fromLeft) return along;
-  return Math.PI + along;
+function nodePoint(grid: Grid, node: Node): Point {
+  return { x: grid.xs[node.col], y: grid.ys[node.row] };
 }
 
-function steerTrail(
-  point: Point,
-  heading: number,
-  bounds: Bounds,
-  random: () => number,
-) {
-  let next = heading + between(-0.28, 0.28, random);
-  const nearEdge =
-    point.x < EDGE_INSET * 2 ||
-    point.y < EDGE_INSET * 2 ||
-    point.x > bounds.width - EDGE_INSET * 2 ||
-    point.y > bounds.height - EDGE_INSET * 2;
+function inGrid(grid: Grid, node: Node) {
+  return (
+    node.col >= 0 &&
+    node.row >= 0 &&
+    node.col < grid.xs.length &&
+    node.row < grid.ys.length
+  );
+}
 
-  if (nearEdge) {
-    const inward = Math.atan2(
-      bounds.height / 2 - point.y,
-      bounds.width / 2 - point.x,
-    );
-    next += wrapAngle(inward - next) * 0.35;
-  } else if (isInCenterFormZone(point.x, point.y, bounds)) {
-    const outward = Math.atan2(
-      point.y - bounds.height / 2,
-      point.x - bounds.width / 2,
-    );
-    next += wrapAngle(outward - next) * 0.22;
+function hasDiagonal(grid: Grid, from: Node, to: Node) {
+  const start = nodePoint(grid, from);
+  const end = nodePoint(grid, to);
+  return grid.diagonals.some(
+    (diagonal) =>
+      (diagonal.from.x === start.x &&
+        diagonal.from.y === start.y &&
+        diagonal.to.x === end.x &&
+        diagonal.to.y === end.y) ||
+      (diagonal.from.x === end.x &&
+        diagonal.from.y === end.y &&
+        diagonal.to.x === start.x &&
+        diagonal.to.y === start.y),
+  );
+}
+
+function neighbors(grid: Grid, node: Node) {
+  const next: Node[] = [];
+
+  for (const step of ORTHOGONAL) {
+    const candidate = { col: node.col + step.col, row: node.row + step.row };
+    if (inGrid(grid, candidate)) next.push(candidate);
+  }
+
+  for (const step of DIAGONAL) {
+    const candidate = { col: node.col + step.col, row: node.row + step.row };
+    if (inGrid(grid, candidate) && hasDiagonal(grid, node, candidate)) {
+      next.push(candidate);
+    }
   }
 
   return next;
+}
+
+function edgeNodes(grid: Grid) {
+  const nodes: Node[] = [];
+  const lastCol = grid.xs.length - 1;
+  const lastRow = grid.ys.length - 1;
+
+  for (let col = 0; col <= lastCol; col += 1) {
+    nodes.push({ col, row: 0 }, { col, row: lastRow });
+  }
+  for (let row = 1; row < lastRow; row += 1) {
+    nodes.push({ col: 0, row }, { col: lastCol, row });
+  }
+
+  return nodes;
 }
 
 function withDistances(points: Point[]): Pick<Trail, 'distances' | 'length'> {
@@ -151,38 +199,43 @@ function withDistances(points: Point[]): Pick<Trail, 'distances' | 'length'> {
   return { distances, length };
 }
 
+function pickNeighbor(
+  options: Node[],
+  previous: Node | null,
+  random: () => number,
+) {
+  const forward = previous
+    ? options.filter(
+        (node) => node.col !== previous.col || node.row !== previous.row,
+      )
+    : options;
+  const pool = forward.length > 0 ? forward : options;
+  return pool[Math.floor(random() * pool.length)];
+}
+
 export function createTrail(
+  grid: Grid,
   bounds: Bounds,
   index: number,
   random: () => number = Math.random,
 ): Trail {
-  let point = spawnOnEdge(bounds, random);
-  for (let attempt = 0; attempt < 12; attempt += 1) {
-    if (!isInCenterFormZone(point.x, point.y, bounds)) break;
-    point = spawnOnEdge(bounds, random);
-  }
-
-  let heading = headingAlongEdge(point, bounds, random);
-  const points: Point[] = [{ ...point }];
-  const steps = Math.round(
-    between(70, 120, random) + Math.min(bounds.width, bounds.height) / 18,
-  );
+  const starts = edgeNodes(grid).filter((node) => {
+    const point = nodePoint(grid, node);
+    return !isInCenterFormZone(point.x, point.y, bounds);
+  });
+  let node = starts[Math.floor(random() * starts.length)] ?? {
+    col: 0,
+    row: 0,
+  };
+  let previous: Node | null = null;
+  const points: Point[] = [nodePoint(grid, node)];
+  const steps = 18 + Math.floor(random() * 10);
 
   for (let i = 0; i < steps; i += 1) {
-    heading = steerTrail(point, heading, bounds, random);
-    point = {
-      x: clamp(
-        point.x + Math.cos(heading) * SAMPLE_STEP,
-        EDGE_INSET,
-        bounds.width - EDGE_INSET,
-      ),
-      y: clamp(
-        point.y + Math.sin(heading) * SAMPLE_STEP,
-        EDGE_INSET,
-        bounds.height - EDGE_INSET,
-      ),
-    };
-    points.push(point);
+    const next = pickNeighbor(neighbors(grid, node), previous, random);
+    previous = node;
+    node = next;
+    points.push(nodePoint(grid, node));
   }
 
   return {
@@ -193,12 +246,13 @@ export function createTrail(
 }
 
 export function createTrails(
+  grid: Grid,
   bounds: Bounds,
   count: number,
   random: () => number = Math.random,
 ) {
   return Array.from({ length: count }, (_, index) =>
-    createTrail(bounds, index, random),
+    createTrail(grid, bounds, index, random),
   );
 }
 

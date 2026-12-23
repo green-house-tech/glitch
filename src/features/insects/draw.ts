@@ -1,23 +1,57 @@
-import type { Insect, Trail } from './simulation';
+import type { Grid, Insect } from './simulation';
 
 const BODY_COLOR = '#9FE870';
-const TRAIL_COLOR = '#CDFFAD';
+const TRAIL_COLOR = '#4F6F32';
 
-export function drawTrails(context: CanvasRenderingContext2D, trails: Trail[]) {
-  context.lineWidth = 2;
+function strokeDashed(
+  context: CanvasRenderingContext2D,
+  points: { x: number; y: number }[],
+  dash: number[],
+) {
+  if (points.length < 2) return;
+
+  context.setLineDash(dash);
+  context.beginPath();
+  context.moveTo(points[0].x, points[0].y);
+  for (const { x, y } of points.slice(1)) context.lineTo(x, y);
+  context.stroke();
+}
+
+export function drawGrid(context: CanvasRenderingContext2D, grid: Grid) {
+  context.lineWidth = 1.15;
   context.lineCap = 'round';
   context.lineJoin = 'round';
   context.strokeStyle = TRAIL_COLOR;
+  context.globalAlpha = 0.22;
 
-  trails.forEach((trail) => {
-    if (trail.points.length < 2) return;
+  grid.ys.forEach((y, index) => {
+    strokeDashed(
+      context,
+      [
+        { x: grid.xs[0], y },
+        { x: grid.xs[grid.xs.length - 1], y },
+      ],
+      index % 2 === 0 ? [2, 8] : [6, 8],
+    );
+  });
 
-    context.globalAlpha = 0.55;
-    context.setLineDash(trail.dash);
-    context.beginPath();
-    context.moveTo(trail.points[0].x, trail.points[0].y);
-    for (const { x, y } of trail.points.slice(1)) context.lineTo(x, y);
-    context.stroke();
+  grid.xs.forEach((x, index) => {
+    strokeDashed(
+      context,
+      [
+        { x, y: grid.ys[0] },
+        { x, y: grid.ys[grid.ys.length - 1] },
+      ],
+      index % 2 === 0 ? [6, 8] : [2, 8],
+    );
+  });
+
+  grid.diagonals.forEach((diagonal, index) => {
+    strokeDashed(
+      context,
+      [diagonal.from, diagonal.to],
+      index % 2 === 0 ? [2, 8] : [6, 8],
+    );
   });
 
   context.setLineDash([]);
@@ -30,7 +64,7 @@ function drawBody(context: CanvasRenderingContext2D, insect: Insect) {
   context.save();
   context.translate(x, y);
   context.rotate(heading);
-  context.globalAlpha = 0.7;
+  context.globalAlpha = 0.95;
   context.fillStyle = BODY_COLOR;
   context.strokeStyle = BODY_COLOR;
   context.lineWidth = 1.2;

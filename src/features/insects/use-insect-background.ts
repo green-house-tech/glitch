@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react';
 
-import { drawInsect, drawTrails } from './draw';
+import { drawGrid, drawInsect } from './draw';
 import {
+  createGrid,
   createInsect,
   createTrails,
   getInsectCount,
+  type Grid,
   type Insect,
   stepInsect,
   type Trail,
@@ -22,6 +24,7 @@ export function useInsectBackground() {
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const bounds = { width: 0, height: 0 };
+    let grid: Grid = { xs: [], ys: [], diagonals: [] };
     let trails: Trail[] = [];
     let insects: Insect[] = [];
     let frame = 0;
@@ -29,7 +32,7 @@ export function useInsectBackground() {
 
     function render() {
       context!.clearRect(0, 0, bounds.width, bounds.height);
-      drawTrails(context!, trails);
+      drawGrid(context!, grid);
       insects.forEach((insect) => drawInsect(context!, insect));
     }
 
@@ -64,7 +67,8 @@ export function useInsectBackground() {
       context!.setTransform(ratio, 0, 0, ratio, 0, 0);
 
       const count = getInsectCount(bounds);
-      trails = createTrails(bounds, count);
+      grid = createGrid(bounds);
+      trails = createTrails(grid, bounds, count);
       insects = trails.map((trail, index) =>
         createInsect(trail, index, bounds),
       );

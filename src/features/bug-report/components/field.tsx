@@ -1,4 +1,4 @@
-import { Field as ChakraField, Text } from '@chakra-ui/react';
+import { Field as ChakraField } from '@chakra-ui/react';
 import type { ReactNode } from 'react';
 
 export function describedBy(...ids: (string | false | undefined)[]) {
@@ -26,32 +26,15 @@ interface FieldProps {
   label: ReactNode;
   error?: string;
   required?: boolean;
-  requiredLabel?: string;
   children: ReactNode;
 }
 
-export function Field({
-  id,
-  label,
-  error,
-  required,
-  requiredLabel,
-  children,
-}: FieldProps) {
+export function Field({ id, label, error, required, children }: FieldProps) {
   return (
     <ChakraField.Root invalid={Boolean(error)} required={required} gap="2">
       <ChakraField.Label htmlFor={id} fontWeight="bold" color="fg.panel">
         {label}
-        {required && (
-          <>
-            <ChakraField.RequiredIndicator color="danger" />
-            {requiredLabel && (
-              <Text as="span" fontSize="sm" fontWeight="bold" color="danger">
-                {requiredLabel}
-              </Text>
-            )}
-          </>
-        )}
+        {required && <ChakraField.RequiredIndicator color="danger" />}
       </ChakraField.Label>
       {children}
       <FieldError id={`${id}-error`} message={error} />

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  createGrid,
   createInsect,
   createTrail,
   createTrails,
@@ -23,35 +24,58 @@ function mulberry32(seed: number) {
   };
 }
 
+function isRightAngleOrDiagonal(dx: number, dy: number) {
+  const axisAligned = Math.abs(dx) < 0.01 || Math.abs(dy) < 0.01;
+  const diagonal = Math.abs(Math.abs(dx) - Math.abs(dy)) < 0.5;
+  return axisAligned || diagonal;
+}
+
 describe('insect trails', () => {
   it('keeps the insect count in the requested range', () => {
     expect(getInsectCount(bounds)).toBeGreaterThanOrEqual(8);
     expect(getInsectCount(bounds)).toBeLessThanOrEqual(14);
   });
 
-  it('builds winding trails instead of a grid', () => {
+  it('builds a right-angle grid with optional diagonals', () => {
+    const grid = createGrid(bounds);
+
+    expect(grid.xs.length).toBeGreaterThan(4);
+    expect(grid.ys.length).toBeGreaterThan(4);
+    expect(grid.diagonals.length).toBeGreaterThan(0);
+
+    grid.diagonals.forEach((diagonal) => {
+      expect(
+        isRightAngleOrDiagonal(
+          diagonal.to.x - diagonal.from.x,
+          diagonal.to.y - diagonal.from.y,
+        ),
+      ).toBe(true);
+    });
+  });
+
+  it('keeps insect routes on right-angle or diagonal segments', () => {
     const random = mulberry32(7);
-    const trails = createTrails(bounds, 10, random);
+    const grid = createGrid(bounds);
+    const trails = createTrails(grid, bounds, 10, random);
 
     expect(trails).toHaveLength(10);
     trails.forEach((trail) => {
-      expect(trail.points.length).toBeGreaterThan(20);
+      expect(trail.points.length).toBeGreaterThan(10);
       expect(trail.length).toBeGreaterThan(200);
 
-      const headings = trail.points.slice(1).map((point, index) => {
+      trail.points.slice(1).forEach((point, index) => {
         const previous = trail.points[index];
-        return Math.atan2(point.y - previous.y, point.x - previous.x);
+        expect(
+          isRightAngleOrDiagonal(point.x - previous.x, point.y - previous.y),
+        ).toBe(true);
       });
-      const uniqueHeadings = new Set(
-        headings.map((heading) => heading.toFixed(2)),
-      );
-      expect(uniqueHeadings.size).toBeGreaterThan(8);
     });
   });
 
   it('places insects on their trail and keeps them there', () => {
     const random = mulberry32(11);
-    const trail = createTrail(bounds, 0, random);
+    const grid = createGrid(bounds);
+    const trail = createTrail(grid, bounds, 0, random);
     const insect = createInsect(trail, 0, bounds, random);
     const start = pointOnTrail(trail, insect.progress);
 

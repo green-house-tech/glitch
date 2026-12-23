@@ -39,7 +39,8 @@ describe('BugReportScreen', () => {
     expect(screen.getByLabelText(/^Email/).getAttribute('aria-required')).toBe(
       'true',
     );
-    expect(screen.getByText('Required')).toBeTruthy();
+    expect(screen.queryByText('Required')).toBeNull();
+    expect(screen.queryByText('Obrigatório')).toBeNull();
   });
 
   it('relaxes the description minimum once a file is attached', async () => {

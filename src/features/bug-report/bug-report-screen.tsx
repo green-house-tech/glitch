@@ -161,7 +161,6 @@ export function BugReportScreen(props: BugReportScreenProps) {
                 label={dictionary.emailLabel}
                 error={errorMessages.email}
                 required
-                requiredLabel={dictionary.requiredMark}
               >
                 <Input
                   id="email"
