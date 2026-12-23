@@ -123,6 +123,7 @@ export function useSubmitSwarm({
     let frame = 0;
     let previousTime: number | null = null;
     let elapsedMs = 0;
+    const startedAt = performance.now();
     let finished = false;
 
     function render() {
@@ -165,7 +166,7 @@ export function useSubmitSwarm({
       const elapsed = previousTime === null ? 0 : (time - previousTime) / 1000;
       previousTime = time;
       const seconds = Math.min(elapsed, MAX_FRAME_SECONDS);
-      elapsedMs += seconds * 1000;
+      elapsedMs = performance.now() - startedAt;
       const current = phaseRef.current;
       const insects = insectsRef.current;
       const rect = buttonRectRef.current ?? buttonRect;
@@ -190,7 +191,14 @@ export function useSubmitSwarm({
           return;
         }
       } else if (current === 'loading') {
-        stepSwarmInsects(insects, rect, 'wander', seconds);
+        stepSwarmInsects(
+          insects,
+          rect,
+          'fill',
+          seconds,
+          Math.random,
+          Math.max(elapsedMs, 2200),
+        );
       } else if (current === 'leaving') {
         stepSwarmInsects(insects, rect, 'leave', seconds);
         setAnimatedFill(
