@@ -19,6 +19,7 @@ import {
   bugReportSchema,
   type BugReportValues,
   getMinDescriptionLength,
+  MAX_DESCRIPTION_LENGTH,
 } from './schema';
 
 export interface BugReportScreenProps {
@@ -42,14 +43,13 @@ export function useBugReportScreen({
   initialLocale,
   initialApp,
 }: BugReportScreenProps) {
-  const [locale, setLocale] = useState(initialLocale);
   const [isReady, setIsReady] = useState(false);
   const isHydrated = useSyncExternalStore(
     subscribeToNothing,
     getTrue,
     getFalse,
   );
-  const dictionary = dictionaries[locale];
+  const dictionary = dictionaries[initialLocale];
 
   const { control, register, handleSubmit, trigger, formState, subscribe } =
     useForm<BugReportValues>({
@@ -72,9 +72,9 @@ export function useBugReportScreen({
   const onAttachmentsChange = attachmentsField.onChange;
 
   useEffect(() => {
-    document.documentElement.lang = HTML_LANG[locale];
+    document.documentElement.lang = HTML_LANG[initialLocale];
     document.title = dictionary.metaTitle;
-  }, [locale, dictionary]);
+  }, [initialLocale, dictionary]);
 
   useEffect(
     () =>
@@ -124,8 +124,6 @@ export function useBugReportScreen({
   const showNotSent = useCallback(() => setIsReady(true), []);
 
   return {
-    locale,
-    setLocale,
     dictionary,
     isHydrated,
     isReady,
@@ -143,5 +141,6 @@ export function useBugReportScreen({
     removeFile,
     descriptionLength: description.trim().length,
     minDescriptionLength: getMinDescriptionLength(attachments.length),
+    maxDescriptionLength: MAX_DESCRIPTION_LENGTH,
   };
 }

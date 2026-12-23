@@ -1,8 +1,8 @@
 import type { Insect } from './simulation';
 
 const TRAIL_CHUNKS = 4;
-const BODY_COLOR = '#163300';
-const TRAIL_COLOR = '#054d28';
+const BODY_COLOR = '#9FE870';
+const TRAIL_COLOR = '#CDFFAD';
 
 function drawTrail(context: CanvasRenderingContext2D, insect: Insect) {
   const points = [...insect.trail, insect];

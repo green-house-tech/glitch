@@ -52,6 +52,13 @@ describe('bugReportSchema', () => {
     expect(validate({ description: 'a'.repeat(50) }).errors).toEqual({});
   });
 
+  it('rejects a description longer than 2000 characters', () => {
+    expect(validate({ description: 'a'.repeat(2001) }).errors.description).toBe(
+      'descriptionTooLong',
+    );
+    expect(validate({ description: 'a'.repeat(2000) }).errors).toEqual({});
+  });
+
   it('needs 10 characters with an attachment', () => {
     const attachments = [image];
     expect(

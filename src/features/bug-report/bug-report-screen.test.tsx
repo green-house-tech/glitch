@@ -1,6 +1,9 @@
+import { ChakraProvider } from '@chakra-ui/react';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { system } from '@/theme';
 
 import { BugReportScreen } from './bug-report-screen';
 
@@ -12,26 +15,32 @@ vi.mock('@/app/icon.svg', () => ({ default: '' }));
 
 afterEach(cleanup);
 
+function renderScreen(
+  props: Partial<Parameters<typeof BugReportScreen>[0]> = {},
+) {
+  return render(
+    <ChakraProvider value={system}>
+      <BugReportScreen
+        initialLocale={props.initialLocale ?? 'en'}
+        initialApp={props.initialApp ?? null}
+      />
+    </ChakraProvider>,
+  );
+}
+
 describe('BugReportScreen', () => {
-  it('prefills the app and switches language keeping values', async () => {
-    const user = userEvent.setup();
-    render(<BugReportScreen initialLocale="en" initialApp="pocket" />);
+  it('prefills the app from the initial locale and app', () => {
+    renderScreen({ initialLocale: 'en', initialApp: 'pocket' });
 
     expect(screen.getByLabelText('App')).toHaveProperty('value', 'pocket');
-    await user.type(screen.getByLabelText('Email'), 'person@example.com');
-    await user.click(screen.getByRole('button', { name: 'Português' }));
-
-    expect(screen.getByLabelText('E-mail')).toHaveProperty(
-      'value',
-      'person@example.com',
-    );
-    expect(document.documentElement.lang).toBe('pt-BR');
+    expect(screen.queryByRole('button', { name: 'Português' })).toBeNull();
+    expect(screen.getByText('0 of 50')).toBeTruthy();
   });
 
   it('relaxes the description minimum once a file is attached', async () => {
     const user = userEvent.setup();
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
-    render(<BugReportScreen initialLocale="en" initialApp="belt" />);
+    renderScreen({ initialLocale: 'en', initialApp: 'belt' });
 
     await user.type(screen.getByLabelText('Email'), 'person@example.com');
     await user.type(screen.getByLabelText('Description'), 'ten chars!');

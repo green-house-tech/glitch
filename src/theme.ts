@@ -1,0 +1,55 @@
+import { createSystem, defaultConfig, defineConfig } from '@chakra-ui/react';
+
+const config = defineConfig({
+  globalCss: {
+    html: {
+      colorScheme: 'dark',
+    },
+    body: {
+      bg: 'bg',
+      color: 'fg',
+    },
+  },
+  theme: {
+    tokens: {
+      colors: {
+        forest: {
+          DEFAULT: { value: '#163300' },
+          hover: { value: '#0D1F00' },
+        },
+        bright: {
+          DEFAULT: { value: '#9FE870' },
+          hover: { value: '#CDFFAD' },
+        },
+        contrast: {
+          hover: { value: '#214D00' },
+        },
+        positive: {
+          DEFAULT: { value: '#054D28' },
+          bg: { value: '#E2F6D5' },
+        },
+        danger: {
+          DEFAULT: { value: '#FF6B6B' },
+        },
+      },
+    },
+    semanticTokens: {
+      colors: {
+        bg: {
+          DEFAULT: { value: '{colors.forest.hover}' },
+          panel: { value: '{colors.forest}' },
+          muted: { value: '{colors.contrast.hover}' },
+        },
+        fg: {
+          DEFAULT: { value: '{colors.positive.bg}' },
+          muted: { value: '{colors.bright.hover}' },
+        },
+        border: {
+          DEFAULT: { value: '{colors.bright}' },
+        },
+      },
+    },
+  },
+});
+
+export const system = createSystem(defaultConfig, config);

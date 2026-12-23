@@ -3,7 +3,6 @@ import type { Locale } from './locale';
 const en = {
   metaTitle: 'Glitch · Report a bug',
   metaDescription: 'Tell us about a bug or odd behavior in one of the apps.',
-  languageLabel: 'Language',
   title: 'Report a bug',
   intro: 'Found a bug or something odd? Tell us what happened.',
   requiredNote: 'All fields are required, except attachments.',
@@ -12,14 +11,13 @@ const en = {
   waitlistName: 'mydreamjob waitlist',
   descriptionLabel: 'Description',
   descriptionPlaceholder: 'What did you do, and what happened?',
-  descriptionHint:
-    'At least 50 characters, or 10 if you attach an image or video.',
-  characterCount: '{count} of {min} minimum characters',
+  characterCount: '{count} of {min}',
   emailLabel: 'Email',
   emailPlaceholder: 'you@example.com',
   attachmentsLabel: 'Attachments (optional)',
   attachmentsHint:
     'Up to 2 files, only 1 of them a video. PNG, JPG, GIF, MP4, MOV or WEBM, up to 10 MB each.',
+  attachmentsInfo: 'Attachment limits and formats',
   chooseFiles: 'Add files',
   selectedFiles: 'Selected files',
   remove: 'Remove',
@@ -34,6 +32,7 @@ const en = {
     descriptionTooShort:
       'Write at least 50 characters, or attach an image or video.',
     descriptionTooShortWithAttachment: 'Write at least 10 characters.',
+    descriptionTooLong: 'Keep the description to 2000 characters or fewer.',
     emailRequired: 'Enter your email.',
     emailInvalid: 'Enter a valid email, like you@example.com.',
     fileType: 'Use only PNG, JPG, GIF, MP4, MOV or WEBM files.',
@@ -55,7 +54,6 @@ const pt: Dictionary = {
   metaTitle: 'Glitch · Relatar um bug',
   metaDescription:
     'Conte sobre um bug ou comportamento estranho em um dos apps.',
-  languageLabel: 'Idioma',
   title: 'Relatar um bug',
   intro: 'Encontrou um bug ou algo estranho? Conte o que aconteceu.',
   requiredNote: 'Todos os campos são obrigatórios, menos os anexos.',
@@ -64,14 +62,13 @@ const pt: Dictionary = {
   waitlistName: 'Lista de espera do mydreamjob',
   descriptionLabel: 'Descrição',
   descriptionPlaceholder: 'O que você fez e o que aconteceu?',
-  descriptionHint:
-    'Pelo menos 50 caracteres, ou 10 se você anexar uma imagem ou um vídeo.',
-  characterCount: '{count} de no mínimo {min} caracteres',
+  characterCount: '{count} de {min}',
   emailLabel: 'E-mail',
   emailPlaceholder: 'voce@exemplo.com',
   attachmentsLabel: 'Anexos (opcional)',
   attachmentsHint:
     'Até 2 arquivos, só 1 deles vídeo. PNG, JPG, GIF, MP4, MOV ou WEBM, até 10 MB cada.',
+  attachmentsInfo: 'Limites e formatos dos anexos',
   chooseFiles: 'Adicionar arquivos',
   selectedFiles: 'Arquivos selecionados',
   remove: 'Remover',
@@ -86,6 +83,7 @@ const pt: Dictionary = {
     descriptionTooShort:
       'Escreva pelo menos 50 caracteres, ou anexe uma imagem ou um vídeo.',
     descriptionTooShortWithAttachment: 'Escreva pelo menos 10 caracteres.',
+    descriptionTooLong: 'A descrição pode ter no máximo 2000 caracteres.',
     emailRequired: 'Informe seu e-mail.',
     emailInvalid: 'Informe um e-mail válido, como voce@exemplo.com.',
     fileType: 'Use apenas arquivos PNG, JPG, GIF, MP4, MOV ou WEBM.',

@@ -1,21 +1,37 @@
 'use client';
 
+import {
+  Box,
+  Button,
+  Flex,
+  Heading,
+  Input,
+  NativeSelect,
+  Text,
+  Textarea,
+} from '@chakra-ui/react';
+
 import { InsectBackground } from '@/features/insects/insect-background';
 
 import { APP_IDS, APP_NAMES } from './apps';
 import { AttachmentField } from './components/attachment-field';
-import { describedBy, Field, fieldClassName } from './components/field';
-import { LanguageSwitch } from './components/language-switch';
+import { describedBy, Field } from './components/field';
 import { Logo } from './components/logo';
 import {
   type BugReportScreenProps,
   useBugReportScreen,
 } from './use-bug-report-screen';
 
+const inputStyles = {
+  size: 'lg' as const,
+  bg: 'bg.muted',
+  color: 'fg',
+  borderColor: 'bright',
+  _placeholder: { color: 'fg.muted' },
+};
+
 export function BugReportScreen(props: BugReportScreenProps) {
   const {
-    locale,
-    setLocale,
     dictionary,
     isHydrated,
     isReady,
@@ -28,141 +44,176 @@ export function BugReportScreen(props: BugReportScreenProps) {
     removeFile,
     descriptionLength,
     minDescriptionLength,
+    maxDescriptionLength,
   } = useBugReportScreen(props);
 
   return (
     <>
       <InsectBackground />
-      <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-6 px-4 py-6 sm:py-10">
-        <header className="flex items-center justify-between gap-4">
+      <Flex
+        position="relative"
+        zIndex="10"
+        direction="column"
+        gap="8"
+        mx="auto"
+        minH="dvh"
+        w="full"
+        maxW="3xl"
+        px={{ base: '4', md: '8' }}
+        py={{ base: '8', md: '12' }}
+      >
+        <Box as="header">
           <Logo />
-          <LanguageSwitch
-            label={dictionary.languageLabel}
-            locale={locale}
-            onChange={setLocale}
-          />
-        </header>
-        <main className="rounded-3xl border border-neutral-wash bg-white p-6 shadow-[0_12px_40px_rgb(22_51_0/0.12)] sm:p-8">
-          <h1 className="text-3xl font-black tracking-tight">
+        </Box>
+        <Box
+          as="main"
+          rounded="3xl"
+          bg="bg.panel"
+          p={{ base: '6', md: '10' }}
+          boxShadow="0 18px 50px rgb(0 0 0 / 0.35)"
+        >
+          <Heading as="h1" size="3xl" fontWeight="black" letterSpacing="tight">
             {dictionary.title}
-          </h1>
-          <p className="mt-2 text-lg">{dictionary.intro}</p>
-          <p className="mt-1 text-sm">{dictionary.requiredNote}</p>
+          </Heading>
+          <Text mt="3" fontSize="lg">
+            {dictionary.intro}
+          </Text>
+          <Text mt="2" fontSize="sm" color="fg.muted">
+            {dictionary.requiredNote}
+          </Text>
 
-          <form className="mt-6 space-y-5" noValidate onSubmit={onSubmit}>
-            <Field
-              id="app"
-              label={dictionary.appLabel}
-              error={errorMessages.app}
-            >
-              <select
+          <form noValidate onSubmit={onSubmit}>
+            <Flex direction="column" gap="6" mt="8">
+              <Field
                 id="app"
-                className={fieldClassName}
-                defaultValue={props.initialApp ?? ''}
-                aria-required="true"
-                aria-invalid={Boolean(errorMessages.app)}
-                aria-describedby={describedBy(errorMessages.app && 'app-error')}
-                {...register('app')}
+                label={dictionary.appLabel}
+                error={errorMessages.app}
               >
-                <option value="" disabled>
-                  {dictionary.appPlaceholder}
-                </option>
-                {APP_IDS.map((id) => (
-                  <option key={id} value={id}>
-                    {id === 'mydreamjob-waitlist'
-                      ? dictionary.waitlistName
-                      : APP_NAMES[id]}
-                  </option>
-                ))}
-              </select>
-            </Field>
+                <NativeSelect.Root
+                  size="lg"
+                  invalid={Boolean(errorMessages.app)}
+                >
+                  <NativeSelect.Field
+                    id="app"
+                    defaultValue={props.initialApp ?? ''}
+                    aria-required="true"
+                    aria-invalid={Boolean(errorMessages.app)}
+                    aria-describedby={describedBy(
+                      errorMessages.app && 'app-error',
+                    )}
+                    bg="bg.muted"
+                    color="fg"
+                    borderColor="bright"
+                    {...register('app')}
+                  >
+                    <option value="" disabled>
+                      {dictionary.appPlaceholder}
+                    </option>
+                    {APP_IDS.map((id) => (
+                      <option key={id} value={id}>
+                        {id === 'mydreamjob-waitlist'
+                          ? dictionary.waitlistName
+                          : APP_NAMES[id]}
+                      </option>
+                    ))}
+                  </NativeSelect.Field>
+                  <NativeSelect.Indicator />
+                </NativeSelect.Root>
+              </Field>
 
-            <Field
-              id="description"
-              label={dictionary.descriptionLabel}
-              hint={dictionary.descriptionHint}
-              error={errorMessages.description}
-            >
-              <textarea
+              <Field
                 id="description"
-                rows={5}
-                className={`${fieldClassName} resize-y`}
-                placeholder={dictionary.descriptionPlaceholder}
-                aria-required="true"
-                aria-invalid={Boolean(errorMessages.description)}
-                aria-describedby={describedBy(
-                  'description-hint',
-                  'description-count',
-                  errorMessages.description && 'description-error',
-                )}
-                {...register('description')}
-              />
-              <p id="description-count" className="text-right text-sm">
-                {dictionary.characterCount
-                  .replace('{count}', String(descriptionLength))
-                  .replace('{min}', String(minDescriptionLength))}
-              </p>
-            </Field>
+                label={dictionary.descriptionLabel}
+                error={errorMessages.description}
+              >
+                <Textarea
+                  id="description"
+                  rows={7}
+                  maxLength={maxDescriptionLength}
+                  placeholder={dictionary.descriptionPlaceholder}
+                  aria-required="true"
+                  aria-invalid={Boolean(errorMessages.description)}
+                  aria-describedby={describedBy(
+                    'description-count',
+                    errorMessages.description && 'description-error',
+                  )}
+                  resize="vertical"
+                  {...inputStyles}
+                  {...register('description')}
+                />
+                <Text id="description-count" textAlign="right" fontSize="sm">
+                  {dictionary.characterCount
+                    .replace('{count}', String(descriptionLength))
+                    .replace('{min}', String(minDescriptionLength))}
+                </Text>
+              </Field>
 
-            <Field
-              id="email"
-              label={dictionary.emailLabel}
-              error={errorMessages.email}
-            >
-              <input
+              <Field
                 id="email"
-                type="email"
-                autoComplete="email"
-                className={fieldClassName}
-                placeholder={dictionary.emailPlaceholder}
-                aria-required="true"
-                aria-invalid={Boolean(errorMessages.email)}
-                aria-describedby={describedBy(
-                  errorMessages.email && 'email-error',
+                label={dictionary.emailLabel}
+                error={errorMessages.email}
+              >
+                <Input
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder={dictionary.emailPlaceholder}
+                  aria-required="true"
+                  aria-invalid={Boolean(errorMessages.email)}
+                  aria-describedby={describedBy(
+                    errorMessages.email && 'email-error',
+                  )}
+                  {...inputStyles}
+                  {...register('email')}
+                />
+              </Field>
+
+              <AttachmentField
+                dictionary={dictionary}
+                files={attachments}
+                error={errorMessages.attachments}
+                inputRef={attachmentsRef}
+                onAdd={addFiles}
+                onRemove={removeFile}
+              />
+
+              <Box aria-hidden="true" position="absolute" left="-9999px">
+                <label htmlFor="website">{dictionary.honeypotLabel}</label>
+                <input
+                  id="website"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  {...register('website')}
+                />
+              </Box>
+
+              <Button
+                type="submit"
+                disabled={!isHydrated}
+                w="full"
+                size="xl"
+                rounded="full"
+                bg="bright"
+                color="forest"
+                fontWeight="bold"
+                _hover={{ bg: 'bright.hover' }}
+              >
+                {dictionary.submit}
+              </Button>
+
+              <Box role="status">
+                {isReady && (
+                  <Box rounded="xl" bg="positive" p="4" color="positive.bg">
+                    <Text fontWeight="bold">{dictionary.notSentTitle}</Text>
+                    <Text>{dictionary.notSentBody}</Text>
+                  </Box>
                 )}
-                {...register('email')}
-              />
-            </Field>
-
-            <AttachmentField
-              dictionary={dictionary}
-              files={attachments}
-              error={errorMessages.attachments}
-              inputRef={attachmentsRef}
-              onAdd={addFiles}
-              onRemove={removeFile}
-            />
-
-            <div aria-hidden="true" className="absolute -left-[9999px]">
-              <label htmlFor="website">{dictionary.honeypotLabel}</label>
-              <input
-                id="website"
-                type="text"
-                tabIndex={-1}
-                autoComplete="off"
-                {...register('website')}
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={!isHydrated}
-              className="w-full cursor-pointer rounded-full bg-bright px-6 py-3.5 text-lg font-bold text-forest transition-colors hover:bg-contrast-hover-light active:bg-neutral-active disabled:cursor-wait"
-            >
-              {dictionary.submit}
-            </button>
-
-            <div role="status">
-              {isReady && (
-                <p className="rounded-xl bg-positive-bg p-4 text-positive">
-                  <strong className="block">{dictionary.notSentTitle}</strong>
-                  {dictionary.notSentBody}
-                </p>
-              )}
-            </div>
+              </Box>
+            </Flex>
           </form>
-        </main>
-      </div>
+        </Box>
+      </Flex>
     </>
   );
 }

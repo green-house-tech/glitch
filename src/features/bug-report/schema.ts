@@ -7,6 +7,7 @@ import { getAttachmentError } from './attachments';
 
 export const MIN_DESCRIPTION_WITH_ATTACHMENT = 10;
 export const MIN_DESCRIPTION_WITHOUT_ATTACHMENT = 50;
+export const MAX_DESCRIPTION_LENGTH = 2000;
 
 export function getMinDescriptionLength(attachmentCount: number) {
   return attachmentCount > 0
@@ -42,6 +43,15 @@ export const bugReportSchema = z
       }
 
       const { length } = description.trim();
+      if (length > MAX_DESCRIPTION_LENGTH) {
+        context.addIssue({
+          code: 'custom',
+          path: ['description'],
+          message: errorCode('descriptionTooLong'),
+        });
+        return;
+      }
+
       if (length >= getMinDescriptionLength(attachments.length)) return;
 
       const tooShort: ErrorCode = attachments.length

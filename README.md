@@ -12,7 +12,9 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. Use `?app=<id>` to prefill the app.
+Open http://localhost:3000. Use `?app=<id>` to prefill the app. Use
+`?lang=pt` or `?lang=en` to choose the language; otherwise the browser
+language is used.
 
 | App                           | id                    |
 | ----------------------------- | --------------------- |

@@ -1,5 +1,7 @@
+import { Box, Button, Flex, HStack, IconButton, Text } from '@chakra-ui/react';
 import { type ChangeEvent, memo, type Ref, useCallback } from 'react';
 
+import { Tooltip } from '@/components/ui/tooltip';
 import type { Dictionary } from '@/i18n/dictionaries';
 
 import { ACCEPTED_EXTENSIONS, getFileError, getFileKey } from '../attachments';
@@ -25,24 +27,34 @@ function AttachmentItem({
   }, [fileKey, onRemove]);
 
   return (
-    <li className="flex items-center justify-between gap-3 rounded-xl bg-neutral-wash px-4 py-2">
-      <span className="min-w-0">
-        <span className="block truncate">{file.name}</span>
+    <Flex
+      as="li"
+      align="center"
+      justify="space-between"
+      gap="3"
+      rounded="xl"
+      bg="bg.muted"
+      px="4"
+      py="3"
+    >
+      <Box minW="0">
+        <Text truncate>{file.name}</Text>
         {error && (
-          <span className="block text-sm font-bold">
+          <Text fontSize="sm" fontWeight="bold" color="danger">
             {dictionary.fileErrors[error]}
-          </span>
+          </Text>
         )}
-      </span>
-      <button
+      </Box>
+      <Button
         type="button"
+        variant="ghost"
+        color="bright"
         onClick={handleRemove}
         aria-label={dictionary.removeFile.replace('{name}', file.name)}
-        className="shrink-0 cursor-pointer rounded-full px-3 py-1 font-bold underline hover:bg-neutral-hover active:bg-neutral-active"
       >
         {dictionary.remove}
-      </button>
-    </li>
+      </Button>
+    </Flex>
   );
 }
 
@@ -64,14 +76,26 @@ export const AttachmentField = memo(function AttachmentField({
   onRemove,
 }: AttachmentFieldProps) {
   return (
-    <div className="space-y-2">
-      <p id="attachments-label" className="font-bold">
-        {dictionary.attachmentsLabel}
-      </p>
-      <p id="attachments-hint" className="text-sm">
-        {dictionary.attachmentsHint}
-      </p>
-      <div>
+    <Box>
+      <HStack gap="2" mb="3">
+        <Text id="attachments-label" fontWeight="bold">
+          {dictionary.attachmentsLabel}
+        </Text>
+        <Tooltip content={dictionary.attachmentsHint} showArrow>
+          <IconButton
+            type="button"
+            aria-label={dictionary.attachmentsInfo}
+            size="xs"
+            rounded="full"
+            variant="outline"
+            borderColor="bright"
+            color="bright"
+          >
+            i
+          </IconButton>
+        </Tooltip>
+      </HStack>
+      <Box>
         <input
           ref={inputRef}
           id="attachments"
@@ -79,22 +103,46 @@ export const AttachmentField = memo(function AttachmentField({
           multiple
           accept={ACCEPTED_EXTENSIONS}
           onChange={onAdd}
-          className="peer sr-only"
+          aria-label={dictionary.chooseFiles}
           aria-invalid={Boolean(error)}
           aria-describedby={describedBy(
             'attachments-hint',
             error && 'attachments-error',
           )}
+          style={{
+            position: 'absolute',
+            width: 1,
+            height: 1,
+            padding: 0,
+            margin: -1,
+            overflow: 'hidden',
+            clip: 'rect(0, 0, 0, 0)',
+            whiteSpace: 'nowrap',
+            border: 0,
+          }}
         />
-        <label
-          htmlFor="attachments"
-          className="inline-block cursor-pointer rounded-full border-2 border-forest px-5 py-2 font-bold peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-contrast-hover hover:bg-neutral-hover active:bg-neutral-active"
+        <Box as="span" id="attachments-hint" srOnly>
+          {dictionary.attachmentsHint}
+        </Box>
+        <Button
+          asChild
+          variant="outline"
+          borderColor="bright"
+          color="bright"
+          size="lg"
+          rounded="full"
         >
-          {dictionary.chooseFiles}
-        </label>
-      </div>
+          <label htmlFor="attachments">{dictionary.chooseFiles}</label>
+        </Button>
+      </Box>
       {files.length > 0 && (
-        <ul aria-label={dictionary.selectedFiles} className="space-y-2">
+        <Flex
+          as="ul"
+          aria-label={dictionary.selectedFiles}
+          direction="column"
+          gap="2"
+          mt="3"
+        >
           {files.map((file) => {
             const key = getFileKey(file);
             return (
@@ -107,11 +155,11 @@ export const AttachmentField = memo(function AttachmentField({
               />
             );
           })}
-        </ul>
+        </Flex>
       )}
-      <div role="alert">
+      <Box role="alert" mt="2">
         <FieldError id="attachments-error" message={error} />
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 });

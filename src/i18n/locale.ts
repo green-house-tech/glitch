@@ -10,6 +10,16 @@ function isLocale(value: string): value is Locale {
   return (LOCALES as readonly string[]).includes(value);
 }
 
+export function parseLocaleTag(
+  value: string | string[] | null | undefined,
+): Locale | null {
+  const tag = Array.isArray(value) ? value[0] : value;
+  if (!tag) return null;
+
+  const language = tag.trim().split('-')[0]?.toLowerCase() ?? '';
+  return isLocale(language) ? language : null;
+}
+
 export function resolveLocale(acceptLanguage: string | null): Locale {
   const preferred = (acceptLanguage ?? '')
     .split(',')
@@ -27,4 +37,14 @@ export function resolveLocale(acceptLanguage: string | null): Locale {
     .find(isLocale);
 
   return preferred ?? DEFAULT_LOCALE;
+}
+
+export function resolveRequestLocale({
+  urlLang,
+  acceptLanguage,
+}: {
+  urlLang?: string | string[] | null;
+  acceptLanguage: string | null;
+}): Locale {
+  return parseLocaleTag(urlLang) ?? resolveLocale(acceptLanguage);
 }

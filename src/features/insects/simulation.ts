@@ -24,7 +24,7 @@ export interface Bounds {
 const TRAIL_SPACING = 6;
 const TRAIL_POINTS = 40;
 const EDGE_MARGIN = 40;
-const MAX_TURN_RATE = 0.9;
+const MAX_TURN_RATE = 0.45;
 const TRAIL_STYLES = [
   [1, 7],
   [7, 7],
@@ -35,7 +35,7 @@ function between(min: number, max: number, random: () => number) {
 }
 
 export function getInsectCount({ width, height }: Bounds) {
-  return Math.min(14, Math.max(6, Math.round((width * height) / 90_000)));
+  return Math.min(5, Math.max(2, Math.round((width * height) / 280_000)));
 }
 
 export function createInsect(
@@ -48,7 +48,7 @@ export function createInsect(
     y: between(0, bounds.height, random),
     heading: between(0, Math.PI * 2, random),
     turnRate: 0,
-    speed: between(12, 24, random),
+    speed: between(4, 8, random),
     size: between(4, 6.5, random),
     distance: 0,
     dash: TRAIL_STYLES[index % TRAIL_STYLES.length],
@@ -79,7 +79,7 @@ export function stepInsect(
     );
     insect.turnRate = Math.sign(offset) * MAX_TURN_RATE;
   } else {
-    insect.turnRate += between(-3, 3, random) * seconds;
+    insect.turnRate += between(-1.4, 1.4, random) * seconds;
     insect.turnRate = Math.max(
       -MAX_TURN_RATE,
       Math.min(MAX_TURN_RATE, insect.turnRate),

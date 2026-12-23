@@ -11,7 +11,14 @@ export const InsectBackground = memo(function InsectBackground() {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 h-full w-full"
+      style={{
+        pointerEvents: 'none',
+        position: 'fixed',
+        inset: 0,
+        zIndex: 0,
+        width: '100%',
+        height: '100%',
+      }}
     />
   );
 });
