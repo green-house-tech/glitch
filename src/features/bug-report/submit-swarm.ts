@@ -23,6 +23,7 @@ export interface SwarmInsect {
   homeY: number;
   exitX: number;
   exitY: number;
+  wander: number;
   spawnAt: number;
   spawned: boolean;
   settled: boolean;
@@ -30,17 +31,19 @@ export interface SwarmInsect {
   gone: boolean;
 }
 
-export const SWARM_COUNT = 48;
-export const SWARM_IN_MS = 2200;
+export const SWARM_COUNT = 20;
+export const SWARM_IN_MS = 2800;
 export const SWARM_OUT_MS = 1000;
-export const SWARM_INSET = 12;
+export const SWARM_INSET = 10;
 export const SWARM_INSECT_COLOR = '#0D1F00';
 
 const PAGE_GREEN = { r: 0x0d, g: 0x1f, b: 0x00 };
 const BRIGHT_GREEN = { r: 0x9f, g: 0xe8, b: 0x70 };
 const FOREST = { r: 0x16, g: 0x33, b: 0x00 };
-const LIGHT_TEXT = { r: 0xe2, g: 0xf6, b: 0xd5 };
+const WHITE = { r: 0xff, g: 0xff, b: 0xff };
 const FILL_BINS = 12;
+const TURN_RATE = 5.2;
+const SEPARATION_GAP = 1.9;
 
 function between(min: number, max: number, random: () => number) {
   return min + random() * (max - min);
@@ -66,12 +69,19 @@ function mixRgb(
   return `rgb(${r} ${g} ${b})`;
 }
 
+function wrapAngle(angle: number) {
+  let wrapped = angle;
+  while (wrapped > Math.PI) wrapped -= Math.PI * 2;
+  while (wrapped < -Math.PI) wrapped += Math.PI * 2;
+  return wrapped;
+}
+
 export function buttonFillColor(amount: number) {
   return mixRgb(BRIGHT_GREEN, PAGE_GREEN, amount);
 }
 
 export function buttonTextColor(amount: number) {
-  return mixRgb(FOREST, LIGHT_TEXT, amount);
+  return mixRgb(FOREST, WHITE, amount);
 }
 
 export function isInsideButton(
@@ -90,7 +100,7 @@ export function isInsideButton(
 
 function walkBounds(button: SwarmRect) {
   const insetX = Math.min(SWARM_INSET, button.width / 4);
-  const insetY = Math.min(SWARM_INSET, button.height / 4);
+  const insetY = Math.min(8, button.height / 5);
   return {
     left: button.x + insetX,
     right: button.x + button.width - insetX,
@@ -99,10 +109,51 @@ function walkBounds(button: SwarmRect) {
   };
 }
 
-function pointOnLeft(button: SwarmRect, random: () => number): SwarmPoint {
+function separationDistance(a: SwarmInsect, b: SwarmInsect) {
+  return (a.size + b.size) * SEPARATION_GAP;
+}
+
+function overlapsAny(
+  point: SwarmPoint,
+  size: number,
+  insects: SwarmInsect[],
+  ignore?: SwarmInsect,
+) {
+  return insects.some((other) => {
+    if (!other.spawned || other.gone || other === ignore) return false;
+    const min = (size + other.size) * SEPARATION_GAP;
+    return Math.hypot(point.x - other.x, point.y - other.y) < min;
+  });
+}
+
+function pointOnLeft(
+  button: SwarmRect,
+  size: number,
+  insects: SwarmInsect[],
+  random: () => number,
+): SwarmPoint {
   const bounds = walkBounds(button);
+  const leftBand = bounds.left + (bounds.right - bounds.left) * 0.32;
+
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    const point = {
+      x: between(bounds.left, leftBand, random),
+      y: between(bounds.top, bounds.bottom, random),
+    };
+    if (!overlapsAny(point, size, insects)) return point;
+  }
+
+  const leftHalf = bounds.left + (bounds.right - bounds.left) * 0.48;
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    const point = {
+      x: between(bounds.left, leftHalf, random),
+      y: between(bounds.top, bounds.bottom, random),
+    };
+    if (!overlapsAny(point, size, insects)) return point;
+  }
+
   return {
-    x: between(bounds.left, bounds.left + 16, random),
+    x: bounds.left,
     y: between(bounds.top, bounds.bottom, random),
   };
 }
@@ -122,8 +173,12 @@ function pointNearHome(
 ): SwarmPoint {
   const bounds = walkBounds(button);
   return {
-    x: clamp(insect.homeX + between(-8, 8, random), bounds.left, bounds.right),
-    y: between(bounds.top, bounds.bottom, random),
+    x: clamp(
+      insect.homeX + between(-14, 14, random),
+      bounds.left,
+      bounds.right,
+    ),
+    y: clamp(insect.homeY + between(-8, 8, random), bounds.top, bounds.bottom),
   };
 }
 
@@ -153,69 +208,189 @@ function keepInside(insect: SwarmInsect, button: SwarmRect) {
   insect.inside = true;
 }
 
+function separateInsects(insects: SwarmInsect[], button: SwarmRect) {
+  const visible = insects.filter((insect) => insect.spawned && !insect.gone);
+
+  for (let pass = 0; pass < 16; pass += 1) {
+    for (let i = 0; i < visible.length; i += 1) {
+      for (let j = i + 1; j < visible.length; j += 1) {
+        const a = visible[i];
+        const b = visible[j];
+        let dx = b.x - a.x;
+        let dy = b.y - a.y;
+        let distance = Math.hypot(dx, dy);
+        const min = separationDistance(a, b);
+        if (distance >= min) continue;
+
+        if (distance < 0.001) {
+          dx = 1;
+          dy = 0;
+          distance = 1;
+        }
+
+        const push = (min - distance) / 2;
+        const nx = dx / distance;
+        const ny = dy / distance;
+        a.x -= nx * push;
+        a.y -= ny * push;
+        b.x += nx * push;
+        b.y += ny * push;
+      }
+    }
+
+    visible.forEach((insect) => keepInside(insect, button));
+
+    for (let i = 0; i < visible.length; i += 1) {
+      for (let j = i + 1; j < visible.length; j += 1) {
+        const a = visible[i];
+        const b = visible[j];
+        let dx = b.x - a.x;
+        let dy = b.y - a.y;
+        let distance = Math.hypot(dx, dy);
+        const min = separationDistance(a, b);
+        if (distance >= min) continue;
+
+        if (distance < 0.001) {
+          dx = 0;
+          dy = 1;
+          distance = 1;
+        }
+
+        const bounds = walkBounds(button);
+        const roomA = Math.min(
+          a.x - bounds.left,
+          bounds.right - a.x,
+          a.y - bounds.top,
+          bounds.bottom - a.y,
+        );
+        const roomB = Math.min(
+          b.x - bounds.left,
+          bounds.right - b.x,
+          b.y - bounds.top,
+          bounds.bottom - b.y,
+        );
+        const push = min - distance;
+        const nx = dx / distance;
+        const ny = dy / distance;
+        if (Math.abs(dx) >= Math.abs(dy)) {
+          if (roomA >= roomB) a.x -= Math.sign(dx || 1) * push;
+          else b.x += Math.sign(dx || 1) * push;
+        } else if (roomA >= roomB) {
+          a.x -= nx * push;
+          a.y -= ny * push;
+        } else {
+          b.x += nx * push;
+          b.y += ny * push;
+        }
+      }
+    }
+
+    visible.forEach((insect) => keepInside(insect, button));
+  }
+}
+
+export function swarmHasOverlap(insects: SwarmInsect[]) {
+  const visible = insects.filter((insect) => insect.spawned && !insect.gone);
+
+  for (let i = 0; i < visible.length; i += 1) {
+    for (let j = i + 1; j < visible.length; j += 1) {
+      const distance = Math.hypot(
+        visible[i].x - visible[j].x,
+        visible[i].y - visible[j].y,
+      );
+      if (distance + 0.4 < separationDistance(visible[i], visible[j])) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+export function swarmCountFor(button: SwarmRect) {
+  if (button.width < 320) return 14;
+  if (button.width < 420) return 18;
+  return SWARM_COUNT;
+}
+
 export function createSwarmInsects(
   button: SwarmRect,
-  count: number = SWARM_COUNT,
+  count: number = swarmCountFor(button),
   random: () => number = Math.random,
 ): SwarmInsect[] {
   const bounds = walkBounds(button);
   const span = Math.max(bounds.right - bounds.left, 1);
+  const insects: SwarmInsect[] = [];
 
-  return Array.from({ length: count }, (_, index) => {
-    const start = pointOnLeft(button, random);
-    const homeX = clamp(
-      bounds.left + ((index + 0.5) / count) * span + between(-8, 8, random),
-      bounds.left,
-      bounds.right,
-    );
+  for (let index = 0; index < count; index += 1) {
+    const size = between(2.7, 3.4, random);
+    const start = pointOnLeft(button, size, insects, random);
+    const homeX =
+      index >= count - 2
+        ? bounds.right
+        : clamp(
+            bounds.left +
+              ((index + 0.5) / count) * span +
+              between(-6, 6, random),
+            bounds.left,
+            bounds.right,
+          );
     const homeY = between(bounds.top, bounds.bottom, random);
-    const spawnAt = 0;
 
-    return {
+    insects.push({
       x: start.x,
       y: start.y,
-      heading: 0,
-      size: between(3.1, 4.1, random),
+      heading: between(-0.35, 0.35, random),
+      size,
       distance: 0,
-      speed: button.width / between(1.55, 2.05, random),
+      speed: button.width / between(1.45, 1.95, random),
       targetX: homeX,
       targetY: homeY,
       homeX,
       homeY,
       exitX: start.x,
       exitY: start.y,
-      spawnAt,
-      spawned: spawnAt === 0,
+      wander: between(0, Math.PI * 2, random),
+      spawnAt: 0,
+      spawned: true,
       settled: false,
       inside: true,
       gone: false,
-    };
-  });
+    });
+  }
+
+  separateInsects(insects, button);
+  return insects;
 }
 
-function stepToward(
+function steerToward(
   insect: SwarmInsect,
   targetX: number,
   targetY: number,
   seconds: number,
+  random: () => number,
 ) {
   const dx = targetX - insect.x;
   const dy = targetY - insect.y;
   const distance = Math.hypot(dx, dy);
+  insect.wander += between(-1.8, 1.8, random) * seconds;
+  const desired =
+    distance < 1
+      ? insect.heading
+      : Math.atan2(dy, dx) + Math.sin(insect.wander) * 0.32;
+  const turn = clamp(
+    wrapAngle(desired - insect.heading),
+    -TURN_RATE * seconds,
+    TURN_RATE * seconds,
+  );
+  insect.heading = wrapAngle(insect.heading + turn);
+
   const travel = insect.speed * seconds;
-
   insect.distance += travel;
+  insect.x += Math.cos(insect.heading) * travel;
+  insect.y += Math.sin(insect.heading) * travel;
 
-  if (distance <= travel || distance === 0) {
-    insect.x = targetX;
-    insect.y = targetY;
-    return true;
-  }
-
-  insect.x += (dx / distance) * travel;
-  insect.y += (dy / distance) * travel;
-  insect.heading = Math.atan2(dy, dx);
-  return false;
+  return distance <= Math.max(travel, 6);
 }
 
 export function stepSwarmInsects(
@@ -238,13 +413,19 @@ export function stepSwarmInsects(
       const exit = nearestExit(button, insect);
       insect.exitX = exit.x;
       insect.exitY = exit.y;
-      stepToward(insect, insect.exitX, insect.exitY, seconds * 0.45);
+      steerToward(insect, insect.exitX, insect.exitY, seconds * 0.55, random);
       insect.inside = isInsideButton(insect.x, insect.y, button);
       if (!insect.inside) insect.gone = true;
       return;
     }
 
-    const arrived = stepToward(insect, insect.targetX, insect.targetY, seconds);
+    const arrived = steerToward(
+      insect,
+      insect.targetX,
+      insect.targetY,
+      seconds,
+      random,
+    );
     keepInside(insect, button);
 
     if (!arrived) return;
@@ -261,6 +442,8 @@ export function stepSwarmInsects(
     insect.targetX = next.x;
     insect.targetY = next.y;
   });
+
+  if (mode !== 'leave') separateInsects(insects, button);
 }
 
 function visibleInsects(insects: SwarmInsect[]) {

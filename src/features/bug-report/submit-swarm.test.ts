@@ -10,6 +10,7 @@ import {
   swarmFillAmount,
   swarmHasFilled,
   swarmHasLeft,
+  swarmHasOverlap,
 } from './submit-swarm';
 
 const button = { x: 0, y: 0, width: 240, height: 48 };
@@ -28,28 +29,30 @@ function mulberry32(seed: number) {
 describe('submit swarm', () => {
   it('starts on the left and fills the button toward the right', () => {
     const random = mulberry32(7);
-    const insects = createSwarmInsects(button, 24, random);
+    const insects = createSwarmInsects(button, 14, random);
 
-    expect(insects).toHaveLength(24);
+    expect(insects).toHaveLength(14);
     expect(
       insects.every((insect) => isInsideButton(insect.x, insect.y, button)),
     ).toBe(true);
-    expect(insects.every((insect) => insect.x < button.width / 3)).toBe(true);
+    expect(insects.every((insect) => insect.x < button.width / 2)).toBe(true);
+    expect(swarmHasOverlap(insects)).toBe(false);
     expect(SWARM_INSECT_COLOR).toBe('#0D1F00');
     expect(swarmHasFilled(insects, button)).toBe(false);
 
-    for (let step = 0; step < 12; step += 1) {
+    for (let step = 0; step < 16; step += 1) {
       stepSwarmInsects(insects, button, 'fill', 0.05, random, step * 50);
+      expect(swarmHasOverlap(insects)).toBe(false);
     }
 
     const midXs = insects
       .filter((insect) => insect.spawned)
       .map((insect) => insect.x);
     expect(Math.max(...midXs)).toBeGreaterThan(button.width / 3);
-    expect(Math.min(...midXs)).toBeLessThan(button.width / 3);
 
-    for (let step = 12; step < 70; step += 1) {
+    for (let step = 16; step < 90; step += 1) {
       stepSwarmInsects(insects, button, 'fill', 0.05, random, step * 50);
+      expect(swarmHasOverlap(insects)).toBe(false);
     }
 
     expect(
@@ -78,10 +81,10 @@ describe('submit swarm', () => {
     expect(swarmFillAmount(insects, button)).toBe(0);
   });
 
-  it('shifts the button toward the page green as insects fill it', () => {
+  it('shifts the button toward the page green and uses white text when filled', () => {
     expect(buttonFillColor(0)).toBe('rgb(159 232 112)');
     expect(buttonFillColor(1)).toBe('rgb(13 31 0)');
     expect(buttonTextColor(0)).toBe('rgb(22 51 0)');
-    expect(buttonTextColor(1)).toBe('rgb(226 246 213)');
+    expect(buttonTextColor(1)).toBe('rgb(255 255 255)');
   });
 });

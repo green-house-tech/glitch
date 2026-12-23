@@ -55,6 +55,10 @@ export function SubmitButton({
           fontWeight="bold"
           overflow="hidden"
           transition="none"
+          opacity={phase === 'success' ? 1 : undefined}
+          _disabled={
+            phase === 'success' ? { opacity: 1, cursor: 'default' } : undefined
+          }
           _hover={
             phase === 'idle' || phase === 'failed'
               ? { bg: 'bright.hover' }
