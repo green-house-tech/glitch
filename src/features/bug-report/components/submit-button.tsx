@@ -54,6 +54,7 @@ export function SubmitButton({
           color={buttonColor}
           fontWeight="bold"
           overflow="hidden"
+          transition="none"
           _hover={
             phase === 'idle' || phase === 'failed'
               ? { bg: 'bright.hover' }

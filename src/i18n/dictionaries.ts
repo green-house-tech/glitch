@@ -21,7 +21,7 @@ const en = {
   remove: 'Remove',
   removeFile: 'Remove {name}',
   submit: 'Send report',
-  submitSent: 'sent',
+  submitSent: 'saved',
   submitFailed: 'Could not send the report. Please try again.',
   honeypotLabel: 'Leave this field empty',
   errors: {

@@ -6,7 +6,9 @@ import {
   createSwarmInsects,
   isInsideButton,
   stepSwarmInsects,
+  SWARM_INSECT_COLOR,
   swarmFillAmount,
+  swarmHasFilled,
   swarmHasLeft,
 } from './submit-swarm';
 
@@ -24,38 +26,59 @@ function mulberry32(seed: number) {
 }
 
 describe('submit swarm', () => {
-  it('starts insects inside the button and keeps them there', () => {
+  it('starts on the left and fills the button toward the right', () => {
     const random = mulberry32(7);
-    const insects = createSwarmInsects(button, 8, random);
+    const insects = createSwarmInsects(button, 24, random);
 
-    expect(insects).toHaveLength(8);
+    expect(insects).toHaveLength(24);
     expect(
       insects.every((insect) => isInsideButton(insect.x, insect.y, button)),
     ).toBe(true);
+    expect(insects.every((insect) => insect.x < button.width / 3)).toBe(true);
+    expect(SWARM_INSECT_COLOR).toBe('#0D1F00');
+    expect(swarmHasFilled(insects, button)).toBe(false);
 
-    for (let step = 0; step < 80; step += 1) {
-      stepSwarmInsects(insects, button, 'wander', 0.05, random);
+    for (let step = 0; step < 12; step += 1) {
+      stepSwarmInsects(insects, button, 'fill', 0.05, random, step * 50);
+    }
+
+    const midXs = insects
+      .filter((insect) => insect.spawned)
+      .map((insect) => insect.x);
+    expect(Math.max(...midXs)).toBeGreaterThan(button.width / 3);
+    expect(Math.min(...midXs)).toBeLessThan(button.width / 3);
+
+    for (let step = 12; step < 70; step += 1) {
+      stepSwarmInsects(insects, button, 'fill', 0.05, random, step * 50);
     }
 
     expect(
       insects.every((insect) => isInsideButton(insect.x, insect.y, button)),
     ).toBe(true);
-    expect(swarmFillAmount(insects)).toBe(1);
+    expect(Math.max(...insects.map((insect) => insect.x))).toBeGreaterThan(
+      button.width * 0.7,
+    );
+    expect(swarmHasFilled(insects, button)).toBe(true);
+    expect(swarmFillAmount(insects, button)).toBeGreaterThan(0.9);
   });
 
   it('lets insects leave without staying visible inside', () => {
     const random = mulberry32(11);
-    const insects = createSwarmInsects(button, 8, random);
+    const insects = createSwarmInsects(button, 12, random);
+
+    for (let step = 0; step < 40; step += 1) {
+      stepSwarmInsects(insects, button, 'fill', 0.05, random, step * 50);
+    }
 
     for (let step = 0; step < 80; step += 1) {
       stepSwarmInsects(insects, button, 'leave', 0.05, random);
     }
 
     expect(swarmHasLeft(insects)).toBe(true);
-    expect(swarmFillAmount(insects)).toBe(0);
+    expect(swarmFillAmount(insects, button)).toBe(0);
   });
 
-  it('shifts the button toward the page green as insects enter', () => {
+  it('shifts the button toward the page green as insects fill it', () => {
     expect(buttonFillColor(0)).toBe('rgb(159 232 112)');
     expect(buttonFillColor(1)).toBe('rgb(13 31 0)');
     expect(buttonTextColor(0)).toBe('rgb(22 51 0)');

@@ -137,7 +137,7 @@ describe('BugReportScreen', () => {
     expect(document.querySelector('img[src="blob:preview"]')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Send report' }));
 
-    expect(await screen.findByRole('button', { name: 'sent' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'saved' })).toBeTruthy();
     expect(screen.queryByText(/Write at least 50 characters/)).toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
   });
@@ -161,7 +161,7 @@ describe('BugReportScreen', () => {
       await screen.findByText('Could not send the report. Please try again.'),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Send report' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'sent' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'saved' })).toBeNull();
   });
 
   it('shows the Portuguese success label after a valid submit', async () => {

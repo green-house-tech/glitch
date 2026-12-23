@@ -95,15 +95,19 @@ export function drawGrid(context: CanvasRenderingContext2D, grid: Grid) {
   context.globalAlpha = 1;
 }
 
-function drawBody(context: CanvasRenderingContext2D, insect: Insect) {
+function drawBody(
+  context: CanvasRenderingContext2D,
+  insect: Insect,
+  color: string,
+) {
   const { x, y, heading, size, distance } = insect;
 
   context.save();
   context.translate(x, y);
   context.rotate(heading);
   context.globalAlpha = 0.95;
-  context.fillStyle = BODY_COLOR;
-  context.strokeStyle = BODY_COLOR;
+  context.fillStyle = color;
+  context.strokeStyle = color;
   context.lineWidth = 1.2;
 
   context.beginPath();
@@ -128,6 +132,10 @@ function drawBody(context: CanvasRenderingContext2D, insect: Insect) {
   context.restore();
 }
 
-export function drawInsect(context: CanvasRenderingContext2D, insect: Insect) {
-  drawBody(context, insect);
+export function drawInsect(
+  context: CanvasRenderingContext2D,
+  insect: Insect,
+  color = BODY_COLOR,
+) {
+  drawBody(context, insect, color);
 }

@@ -1,4 +1,4 @@
-export const CLIENT_SUBMIT_DELAY_MS = 2800;
+export const CLIENT_SUBMIT_DELAY_MS = 2400;
 
 export interface SubmitBugReportOptions {
   fail: boolean;
