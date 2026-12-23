@@ -8,6 +8,7 @@ import {
   createSwarmInsects,
   SWARM_IN_MS,
   SWARM_INSECT_COLOR,
+  SWARM_MIN_MS,
   SWARM_OUT_MS,
   type SwarmInsect,
   type SwarmRect,
@@ -181,7 +182,9 @@ export function useSubmitSwarm({
         setAnimatedFill(
           Math.min(FILL_DARKEN_CAP, swarmFillAmount(insects, rect)),
         );
-        if (swarmHasFilled(insects, rect) || elapsedMs >= SWARM_IN_MS) {
+        const filled = swarmHasFilled(insects, rect);
+        const waited = elapsedMs >= SWARM_MIN_MS;
+        if ((filled && waited) || elapsedMs >= SWARM_IN_MS) {
           render();
           finishSwarm();
           return;

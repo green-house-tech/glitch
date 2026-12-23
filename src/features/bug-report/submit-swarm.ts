@@ -31,8 +31,9 @@ export interface SwarmInsect {
   gone: boolean;
 }
 
-export const SWARM_COUNT = 20;
-export const SWARM_IN_MS = 2800;
+export const SWARM_COUNT = 40;
+export const SWARM_IN_MS = 3200;
+export const SWARM_MIN_MS = 2000;
 export const SWARM_OUT_MS = 1000;
 export const SWARM_INSET = 10;
 export const SWARM_INSECT_COLOR = '#0D1F00';
@@ -133,7 +134,7 @@ function pointOnLeft(
   random: () => number,
 ): SwarmPoint {
   const bounds = walkBounds(button);
-  const leftBand = bounds.left + (bounds.right - bounds.left) * 0.32;
+  const leftBand = bounds.left + (bounds.right - bounds.left) * 0.42;
 
   for (let attempt = 0; attempt < 80; attempt += 1) {
     const point = {
@@ -211,7 +212,7 @@ function keepInside(insect: SwarmInsect, button: SwarmRect) {
 function separateInsects(insects: SwarmInsect[], button: SwarmRect) {
   const visible = insects.filter((insect) => insect.spawned && !insect.gone);
 
-  for (let pass = 0; pass < 16; pass += 1) {
+  for (let pass = 0; pass < 40; pass += 1) {
     for (let i = 0; i < visible.length; i += 1) {
       for (let j = i + 1; j < visible.length; j += 1) {
         const a = visible[i];
@@ -286,6 +287,8 @@ function separateInsects(insects: SwarmInsect[], button: SwarmRect) {
     }
 
     visible.forEach((insect) => keepInside(insect, button));
+
+    if (!swarmHasOverlap(insects)) return;
   }
 }
 
@@ -308,8 +311,8 @@ export function swarmHasOverlap(insects: SwarmInsect[]) {
 }
 
 export function swarmCountFor(button: SwarmRect) {
-  if (button.width < 320) return 14;
-  if (button.width < 420) return 18;
+  if (button.width < 320) return 26;
+  if (button.width < 420) return 32;
   return SWARM_COUNT;
 }
 
@@ -323,7 +326,7 @@ export function createSwarmInsects(
   const insects: SwarmInsect[] = [];
 
   for (let index = 0; index < count; index += 1) {
-    const size = between(2.7, 3.4, random);
+    const size = between(2.3, 2.9, random);
     const start = pointOnLeft(button, size, insects, random);
     const homeX =
       index >= count - 2
@@ -343,7 +346,7 @@ export function createSwarmInsects(
       heading: between(-0.35, 0.35, random),
       size,
       distance: 0,
-      speed: button.width / between(1.45, 1.95, random),
+      speed: button.width / between(2.6, 3.4, random),
       targetX: homeX,
       targetY: homeY,
       homeX,

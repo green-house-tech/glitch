@@ -29,9 +29,9 @@ function mulberry32(seed: number) {
 describe('submit swarm', () => {
   it('starts on the left and fills the button toward the right', () => {
     const random = mulberry32(7);
-    const insects = createSwarmInsects(button, 14, random);
+    const insects = createSwarmInsects(button, 26, random);
 
-    expect(insects).toHaveLength(14);
+    expect(insects).toHaveLength(26);
     expect(
       insects.every((insect) => isInsideButton(insect.x, insect.y, button)),
     ).toBe(true);
@@ -50,7 +50,7 @@ describe('submit swarm', () => {
       .map((insect) => insect.x);
     expect(Math.max(...midXs)).toBeGreaterThan(button.width / 3);
 
-    for (let step = 16; step < 90; step += 1) {
+    for (let step = 16; step < 120; step += 1) {
       stepSwarmInsects(insects, button, 'fill', 0.05, random, step * 50);
       expect(swarmHasOverlap(insects)).toBe(false);
     }

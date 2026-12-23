@@ -137,7 +137,9 @@ describe('BugReportScreen', () => {
     expect(document.querySelector('img[src="blob:preview"]')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Send report' }));
 
-    expect(await screen.findByRole('button', { name: 'sent' })).toBeTruthy();
+    expect(
+      await screen.findByRole('button', { name: 'sent' }, { timeout: 4000 }),
+    ).toBeTruthy();
     expect(screen.queryByText(/Write at least 50 characters/)).toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
   });
@@ -158,7 +160,11 @@ describe('BugReportScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Send report' }));
 
     expect(
-      await screen.findByText('Could not send the report. Please try again.'),
+      await screen.findByText(
+        'Could not send the report. Please try again.',
+        undefined,
+        { timeout: 4000 },
+      ),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Send report' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'sent' })).toBeNull();
@@ -175,7 +181,9 @@ describe('BugReportScreen', () => {
     await user.type(screen.getByLabelText(/^E-mail/), 'pessoa@exemplo.com');
     await user.click(screen.getByRole('button', { name: 'Enviar relato' }));
 
-    expect(await screen.findByRole('button', { name: 'enviado' })).toBeTruthy();
+    expect(
+      await screen.findByRole('button', { name: 'enviado' }, { timeout: 4000 }),
+    ).toBeTruthy();
   });
 
   it('shows a video icon instead of an image preview', async () => {

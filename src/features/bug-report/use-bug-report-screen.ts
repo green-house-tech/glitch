@@ -23,6 +23,7 @@ import {
   MAX_DESCRIPTION_LENGTH,
 } from './schema';
 import { submitBugReport } from './submit-client';
+import { SWARM_MIN_MS } from './submit-swarm';
 import type { SubmitPhase } from './use-submit-swarm';
 
 export interface BugReportScreenProps {
@@ -161,12 +162,8 @@ export function useBugReportScreen({
 
   const onSwarmComplete = useCallback(() => {
     if (phaseRef.current !== 'swarming') return;
-    if (outcomeRef.current) {
-      applyOutcome(outcomeRef.current);
-      return;
-    }
     setPhase('loading');
-  }, [applyOutcome, setPhase]);
+  }, [setPhase]);
 
   const onLeaveComplete = useCallback(() => {
     setSubmitError(dictionary.submitFailed);
@@ -177,6 +174,7 @@ export function useBugReportScreen({
     outcomeRef.current = null;
     setSubmitError(undefined);
     setPhase('swarming');
+    const startedAt = Date.now();
 
     try {
       await submitBugReport({ fail: submitFails, delayMs: submitDelayMs });
@@ -185,7 +183,14 @@ export function useBugReportScreen({
       outcomeRef.current = 'fail';
     }
 
-    if (phaseRef.current === 'loading') {
+    const remainingMs = SWARM_MIN_MS - (Date.now() - startedAt);
+    if (remainingMs > 0) {
+      await new Promise((resolve) => {
+        setTimeout(resolve, remainingMs);
+      });
+    }
+
+    if (phaseRef.current === 'swarming' || phaseRef.current === 'loading') {
       applyOutcome(outcomeRef.current);
     }
   }, [applyOutcome, setPhase, submitDelayMs, submitFails]);
