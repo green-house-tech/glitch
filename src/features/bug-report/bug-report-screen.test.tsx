@@ -12,6 +12,10 @@ vi.mock('@/features/insects/insect-background', () => ({
 }));
 vi.mock('next/image', () => ({ default: () => null }));
 vi.mock('@/app/icon.svg', () => ({ default: '' }));
+vi.mock('@/fonts', () => ({
+  kodeMono: { className: 'font-kode', style: { fontFamily: 'Kode Mono' } },
+  kodeMonoFontFamily: 'Kode Mono',
+}));
 
 beforeEach(() => {
   Object.defineProperty(URL, 'createObjectURL', {
@@ -46,6 +50,15 @@ describe('BugReportScreen', () => {
     renderScreen({ initialLocale: 'en', initialApp: 'pocket' });
 
     expect(screen.getByLabelText(/^App/)).toHaveProperty('value', 'pocket');
+    expect(screen.getByText('Glitch').className).toContain('font-kode');
+    expect(screen.getByRole('heading', { level: 1 }).className).toContain(
+      'font-kode',
+    );
+    expect(screen.getByText('App').className).toContain('font-kode');
+    expect(
+      screen.getByText('Found a bug or something odd? Tell us what happened.')
+        .className,
+    ).toContain('font-kode');
     expect(screen.queryByRole('button', { name: 'Português' })).toBeNull();
     expect(screen.getByText('0 of 2,000')).toBeTruthy();
     expect(screen.getByText('Attachments (optional)')).toBeTruthy();

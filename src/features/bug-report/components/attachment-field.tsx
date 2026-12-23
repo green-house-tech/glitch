@@ -18,6 +18,7 @@ import {
 } from 'react';
 
 import { Tooltip } from '@/components/ui/tooltip';
+import { kodeMono, kodeMonoFontFamily } from '@/fonts';
 import type { Dictionary } from '@/i18n/dictionaries';
 
 import {
@@ -164,7 +165,13 @@ export const AttachmentField = memo(function AttachmentField({
   return (
     <Box>
       <HStack gap="2" mb={{ base: '3', md: '2' }}>
-        <Text id="attachments-label" fontWeight="bold" color="positive.bg">
+        <Text
+          id="attachments-label"
+          className={kodeMono.className}
+          fontFamily={kodeMonoFontFamily}
+          fontWeight="bold"
+          color="positive.bg"
+        >
           {dictionary.attachmentsLabel}
         </Text>
         <Tooltip content={dictionary.attachmentsHint} showArrow>

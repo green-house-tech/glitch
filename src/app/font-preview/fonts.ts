@@ -1,13 +1,10 @@
-import { IBM_Plex_Mono, Kode_Mono, Recursive } from 'next/font/google';
+import { IBM_Plex_Mono, Recursive } from 'next/font/google';
+
+export { kodeMono } from '@/fonts';
 
 export const recursiveCasualMono = Recursive({
   subsets: ['latin', 'latin-ext'],
   axes: ['CASL', 'MONO'],
-  display: 'swap',
-});
-
-export const kodeMono = Kode_Mono({
-  subsets: ['latin', 'latin-ext'],
   display: 'swap',
 });
 

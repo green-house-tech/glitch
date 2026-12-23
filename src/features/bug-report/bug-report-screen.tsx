@@ -12,6 +12,7 @@ import {
 } from '@chakra-ui/react';
 
 import { InsectBackground } from '@/features/insects/insect-background';
+import { kodeMono, kodeMonoFontFamily } from '@/fonts';
 
 import { APP_IDS, APP_NAMES } from './apps';
 import { AttachmentField } from './components/attachment-field';
@@ -79,13 +80,20 @@ export function BugReportScreen(props: BugReportScreenProps) {
         >
           <Heading
             as="h1"
+            className={kodeMono.className}
+            fontFamily={kodeMonoFontFamily}
             size={{ base: '3xl', md: '2xl' }}
             fontWeight="black"
             letterSpacing="tight"
           >
             {dictionary.title}
           </Heading>
-          <Text mt={{ base: '3', md: '1' }} fontSize={{ base: 'lg', md: 'md' }}>
+          <Text
+            className={kodeMono.className}
+            fontFamily={kodeMonoFontFamily}
+            mt={{ base: '3', md: '1' }}
+            fontSize={{ base: 'lg', md: 'md' }}
+          >
             {dictionary.intro}
           </Text>
 
@@ -151,10 +159,17 @@ export function BugReportScreen(props: BugReportScreenProps) {
                     )}
                     resize="none"
                     {...inputStyles}
+                    _placeholder={{
+                      color: 'positive.bg',
+                      opacity: 0.7,
+                      fontFamily: kodeMonoFontFamily,
+                    }}
                     {...register('description')}
                   />
                   <Text
                     id="description-count"
+                    className={kodeMono.className}
+                    fontFamily={kodeMonoFontFamily}
                     textAlign="right"
                     fontSize="sm"
                     color="positive.bg"
