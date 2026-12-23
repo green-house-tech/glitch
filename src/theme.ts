@@ -32,10 +32,12 @@ const config = defineConfig({
           DEFAULT: { value: '#ECEFEB' },
         },
         panel: {
-          DEFAULT: { value: '#4F6840' },
+          DEFAULT: { value: '#24361A' },
+          border: { value: '#0A1206' },
         },
         input: {
           DEFAULT: { value: '#0D1F00' },
+          border: { value: '#3A5228' },
         },
         danger: {
           DEFAULT: { value: '#FFD6D6' },
@@ -58,7 +60,7 @@ const config = defineConfig({
           panel: { value: '{colors.positive.bg}' },
         },
         border: {
-          DEFAULT: { value: '{colors.bright}' },
+          DEFAULT: { value: '{colors.input.border}' },
         },
       },
     },

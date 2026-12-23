@@ -26,7 +26,7 @@ const inputStyles = {
   size: { base: 'lg', md: 'md' } as const,
   bg: 'input',
   color: 'positive.bg',
-  borderColor: 'bright',
+  borderColor: 'input.border',
   _placeholder: { color: 'positive.bg', opacity: 0.7 },
 };
 
@@ -71,6 +71,8 @@ export function BugReportScreen(props: BugReportScreenProps) {
           rounded="3xl"
           bg="panel"
           color="positive.bg"
+          borderWidth="1px"
+          borderColor="panel.border"
           p={{ base: '6', md: '5' }}
           boxShadow="0 18px 50px rgb(0 0 0 / 0.35)"
           flexShrink="0"
@@ -86,9 +88,6 @@ export function BugReportScreen(props: BugReportScreenProps) {
           <Text mt={{ base: '3', md: '1' }} fontSize={{ base: 'lg', md: 'md' }}>
             {dictionary.intro}
           </Text>
-          <Text mt="1" fontSize="sm" color="bright">
-            {dictionary.requiredNote}
-          </Text>
 
           <form noValidate onSubmit={onSubmit}>
             <Flex
@@ -96,77 +95,79 @@ export function BugReportScreen(props: BugReportScreenProps) {
               gap={{ base: '6', md: '3' }}
               mt={{ base: '8', md: '3' }}
             >
-              <Field
-                id="app"
-                label={dictionary.appLabel}
-                error={errorMessages.app}
-                required
-              >
-                <NativeSelect.Root
-                  size={{ base: 'lg', md: 'md' }}
-                  invalid={Boolean(errorMessages.app)}
+              <Flex direction="column" gap={{ base: '3', md: '1' }}>
+                <Field
+                  id="app"
+                  label={dictionary.appLabel}
+                  error={errorMessages.app}
+                  required
                 >
-                  <NativeSelect.Field
-                    id="app"
-                    defaultValue={props.initialApp ?? ''}
-                    aria-required="true"
-                    aria-invalid={Boolean(errorMessages.app)}
-                    aria-describedby={describedBy(
-                      errorMessages.app && 'app-error',
-                    )}
-                    bg="input"
-                    color="positive.bg"
-                    borderColor="bright"
-                    {...register('app')}
+                  <NativeSelect.Root
+                    size={{ base: 'lg', md: 'md' }}
+                    invalid={Boolean(errorMessages.app)}
                   >
-                    <option value="" disabled>
-                      {dictionary.appPlaceholder}
-                    </option>
-                    {APP_IDS.map((id) => (
-                      <option key={id} value={id}>
-                        {id === 'mydreamjob-waitlist'
-                          ? dictionary.waitlistName
-                          : APP_NAMES[id]}
+                    <NativeSelect.Field
+                      id="app"
+                      defaultValue={props.initialApp ?? ''}
+                      aria-required="true"
+                      aria-invalid={Boolean(errorMessages.app)}
+                      aria-describedby={describedBy(
+                        errorMessages.app && 'app-error',
+                      )}
+                      bg="input"
+                      color="positive.bg"
+                      borderColor="input.border"
+                      {...register('app')}
+                    >
+                      <option value="" disabled>
+                        {dictionary.appPlaceholder}
                       </option>
-                    ))}
-                  </NativeSelect.Field>
-                  <NativeSelect.Indicator color="positive.bg" />
-                </NativeSelect.Root>
-              </Field>
+                      {APP_IDS.map((id) => (
+                        <option key={id} value={id}>
+                          {id === 'mydreamjob-waitlist'
+                            ? dictionary.waitlistName
+                            : APP_NAMES[id]}
+                        </option>
+                      ))}
+                    </NativeSelect.Field>
+                    <NativeSelect.Indicator color="positive.bg" />
+                  </NativeSelect.Root>
+                </Field>
 
-              <Field
-                id="description"
-                label={dictionary.descriptionLabel}
-                error={errorMessages.description}
-                required
-              >
-                <Textarea
+                <Field
                   id="description"
-                  rows={4}
-                  maxLength={maxDescriptionLength}
-                  placeholder={dictionary.descriptionPlaceholder}
-                  aria-required="true"
-                  aria-invalid={Boolean(errorMessages.description)}
-                  aria-describedby={describedBy(
-                    'description-count',
-                    errorMessages.description && 'description-error',
-                  )}
-                  resize="none"
-                  {...inputStyles}
-                  {...register('description')}
-                />
-                <Text
-                  id="description-count"
-                  textAlign="right"
-                  fontSize="sm"
-                  color="positive.bg"
+                  label={dictionary.descriptionLabel}
+                  error={errorMessages.description}
+                  required
                 >
-                  {dictionary.characterCount.replace(
-                    '{count}',
-                    String(descriptionLength),
-                  )}
-                </Text>
-              </Field>
+                  <Textarea
+                    id="description"
+                    rows={4}
+                    maxLength={maxDescriptionLength}
+                    placeholder={dictionary.descriptionPlaceholder}
+                    aria-required="true"
+                    aria-invalid={Boolean(errorMessages.description)}
+                    aria-describedby={describedBy(
+                      'description-count',
+                      errorMessages.description && 'description-error',
+                    )}
+                    resize="none"
+                    {...inputStyles}
+                    {...register('description')}
+                  />
+                  <Text
+                    id="description-count"
+                    textAlign="right"
+                    fontSize="sm"
+                    color="positive.bg"
+                  >
+                    {dictionary.characterCount.replace(
+                      '{count}',
+                      String(descriptionLength),
+                    )}
+                  </Text>
+                </Field>
+              </Flex>
 
               <Field
                 id="email"
@@ -225,7 +226,7 @@ export function BugReportScreen(props: BugReportScreenProps) {
 
               <Box role="status">
                 {isReady && (
-                  <Box rounded="xl" bg="positive.bg" p="4" color="positive">
+                  <Box rounded="xl" bg="input" p="4" color="positive.bg">
                     <Text fontWeight="bold">{dictionary.notSentTitle}</Text>
                     <Text>{dictionary.notSentBody}</Text>
                   </Box>

@@ -41,6 +41,9 @@ describe('BugReportScreen', () => {
     );
     expect(screen.queryByText('Required')).toBeNull();
     expect(screen.queryByText('Obrigatório')).toBeNull();
+    expect(
+      screen.queryByText('All fields are required, except attachments.'),
+    ).toBeNull();
   });
 
   it('relaxes the description minimum once a file is attached', async () => {

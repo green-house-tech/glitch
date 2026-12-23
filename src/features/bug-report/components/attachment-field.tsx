@@ -103,7 +103,7 @@ export const AttachmentField = memo(function AttachmentField({
             rounded="full"
             variant="outline"
             bg="input"
-            borderColor="bright"
+            borderColor="input.border"
             color="positive.bg"
             _hover={{ bg: 'forest' }}
             _focusVisible={{ bg: 'forest' }}
@@ -147,7 +147,7 @@ export const AttachmentField = memo(function AttachmentField({
         <Button
           asChild
           variant="outline"
-          borderColor="bright"
+          borderColor="input.border"
           color="positive.bg"
           _hover={{ bg: 'forest' }}
           size={{ base: 'lg', md: 'md' }}
