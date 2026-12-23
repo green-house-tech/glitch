@@ -38,7 +38,17 @@ describe('bugReportSchema', () => {
   it('requires a known app', () => {
     expect(validate({ app: '' }).errors.app).toBe('appRequired');
     expect(validate({ app: 'nope' }).errors.app).toBe('appRequired');
+    expect(validate({ app: 'mydreamjob-waitlist' }).errors.app).toBe(
+      'appRequired',
+    );
   });
+
+  it.each(['portfolio', 'pocket', 'belt', 'pomodo', 'finance-app'])(
+    'accepts the %s app',
+    (app) => {
+      expect(validate({ app }).errors).toEqual({});
+    },
+  );
 
   it('requires a valid email', () => {
     expect(validate({ email: '  ' }).errors.email).toBe('emailRequired');

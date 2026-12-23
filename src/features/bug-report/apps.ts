@@ -4,20 +4,16 @@ export const APP_IDS = [
   'belt',
   'pomodo',
   'finance-app',
-  'mydreamjob-waitlist',
 ] as const;
 
 export type AppId = (typeof APP_IDS)[number];
 
-export const APP_NAMES: Record<
-  Exclude<AppId, 'mydreamjob-waitlist'>,
-  string
-> = {
+export const APP_NAMES: Record<AppId, string> = {
   portfolio: 'Portfólio',
   pocket: 'Pocket',
   belt: 'Belt',
-  pomodo: 'Pomodo',
-  'finance-app': 'finance-app',
+  pomodo: 'Pomodoo',
+  'finance-app': 'Finance App',
 };
 
 export function isAppId(value: unknown): value is AppId {

@@ -55,7 +55,6 @@ const CELL = 88;
 const MARGIN = 28;
 const CENTER_INSET_X = 0.22;
 const CENTER_INSET_Y = 0.16;
-const FORM_MAX_WIDTH = 768;
 const LOGO_WIDTH = 148;
 const LOGO_HEIGHT = 52;
 const LOGO_PAD = 10;
@@ -97,15 +96,13 @@ export function getInsectCount({ width, height }: Bounds) {
 }
 
 export function getLogoZone({ width }: Bounds): Rect {
-  const columnWidth = Math.min(width, FORM_MAX_WIDTH);
-  const columnLeft = (width - columnWidth) / 2;
-  const padX = width >= 768 ? 24 : 16;
   const padY = width >= 768 ? 16 : 24;
+  const logoLeft = (width - LOGO_WIDTH) / 2;
 
   return {
-    left: columnLeft + padX - LOGO_PAD,
+    left: logoLeft - LOGO_PAD,
     top: Math.max(0, padY - LOGO_PAD),
-    right: columnLeft + padX + LOGO_WIDTH,
+    right: logoLeft + LOGO_WIDTH + LOGO_PAD,
     bottom: padY + LOGO_HEIGHT,
   };
 }

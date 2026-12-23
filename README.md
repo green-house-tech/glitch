@@ -16,14 +16,13 @@ Open http://localhost:3000. Use `?app=<id>` to prefill the app. Use
 `?lang=pt` or `?lang=en` to choose the language; otherwise the browser
 language is used.
 
-| App                           | id                    |
-| ----------------------------- | --------------------- |
-| Portfólio                     | `portfolio`           |
-| Pocket                        | `pocket`              |
-| Belt                          | `belt`                |
-| Pomodo                        | `pomodo`              |
-| finance-app                   | `finance-app`         |
-| Lista de espera do mydreamjob | `mydreamjob-waitlist` |
+| App         | id            |
+| ----------- | ------------- |
+| Portfólio   | `portfolio`   |
+| Pocket      | `pocket`      |
+| Belt        | `belt`        |
+| Pomodoo     | `pomodo`      |
+| Finance App | `finance-app` |
 
 ## Check
 

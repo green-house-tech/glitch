@@ -53,7 +53,7 @@ export function BugReportScreen(props: BugReportScreenProps) {
         position="relative"
         zIndex="10"
         direction="column"
-        gap={{ base: '6', md: '3' }}
+        gap={{ base: '10', md: '8' }}
         mx="auto"
         minH="dvh"
         h={{ md: '100dvh' }}
@@ -63,9 +63,9 @@ export function BugReportScreen(props: BugReportScreenProps) {
         px={{ base: '4', md: '6' }}
         py={{ base: '6', md: '4' }}
       >
-        <Box as="header" flexShrink="0">
+        <Flex as="header" flexShrink="0" justify="center">
           <Logo />
-        </Box>
+        </Flex>
         <Box
           as="main"
           rounded="3xl"
@@ -124,9 +124,7 @@ export function BugReportScreen(props: BugReportScreenProps) {
                       </option>
                       {APP_IDS.map((id) => (
                         <option key={id} value={id}>
-                          {id === 'mydreamjob-waitlist'
-                            ? dictionary.waitlistName
-                            : APP_NAMES[id]}
+                          {APP_NAMES[id]}
                         </option>
                       ))}
                     </NativeSelect.Field>

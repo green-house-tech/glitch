@@ -7,14 +7,83 @@ import {
   IconButton,
   Text,
 } from '@chakra-ui/react';
-import { Info } from 'lucide-react';
-import { type ChangeEvent, memo, type Ref, useCallback } from 'react';
+import { File, Info, Video } from 'lucide-react';
+import {
+  type ChangeEvent,
+  memo,
+  type Ref,
+  useCallback,
+  useEffect,
+  useMemo,
+} from 'react';
 
 import { Tooltip } from '@/components/ui/tooltip';
 import type { Dictionary } from '@/i18n/dictionaries';
 
-import { ACCEPTED_EXTENSIONS, getFileError, getFileKey } from '../attachments';
+import {
+  ACCEPTED_EXTENSIONS,
+  getFileError,
+  getFileKey,
+  getFileKind,
+} from '../attachments';
 import { describedBy, FieldError } from './field';
+
+const PREVIEW_SIZE = '10';
+
+interface AttachmentPreviewProps {
+  file: File;
+}
+
+function AttachmentPreview({ file }: AttachmentPreviewProps) {
+  const kind = getFileKind(file);
+  const previewUrl = useMemo(() => {
+    if (kind !== 'image') return null;
+    return URL.createObjectURL(file);
+  }, [file, kind]);
+
+  useEffect(() => {
+    if (!previewUrl) return;
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
+
+  if (kind === 'image' && previewUrl) {
+    return (
+      <>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={previewUrl}
+          alt=""
+          width={40}
+          height={40}
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: 6,
+            objectFit: 'cover',
+            flexShrink: 0,
+          }}
+        />
+      </>
+    );
+  }
+
+  return (
+    <Flex
+      align="center"
+      justify="center"
+      boxSize={PREVIEW_SIZE}
+      rounded="md"
+      bg="forest"
+      color="positive.bg"
+      flexShrink="0"
+      aria-hidden="true"
+    >
+      <Icon asChild boxSize="4">
+        {kind === 'video' ? <Video /> : <File />}
+      </Icon>
+    </Flex>
+  );
+}
 
 interface AttachmentItemProps {
   fileKey: string;
@@ -46,16 +115,19 @@ function AttachmentItem({
       px="4"
       py="3"
     >
-      <Box minW="0">
-        <Text truncate color="positive.bg">
-          {file.name}
-        </Text>
-        {error && (
-          <Text fontSize="sm" fontWeight="bold" color="danger">
-            {dictionary.fileErrors[error]}
+      <Flex align="center" gap="3" minW="0" flex="1">
+        <AttachmentPreview file={file} />
+        <Box minW="0">
+          <Text truncate color="positive.bg">
+            {file.name}
           </Text>
-        )}
-      </Box>
+          {error && (
+            <Text fontSize="sm" fontWeight="bold" color="danger">
+              {dictionary.fileErrors[error]}
+            </Text>
+          )}
+        </Box>
+      </Flex>
       <Button
         type="button"
         variant="ghost"
