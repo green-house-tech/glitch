@@ -36,6 +36,7 @@ export function BugReportScreen(props: BugReportScreenProps) {
     dictionary,
     isHydrated,
     submitPhase,
+    submitOutcome,
     submitError,
     register,
     onSubmit,
@@ -224,6 +225,7 @@ export function BugReportScreen(props: BugReportScreenProps) {
                 sentLabel={dictionary.submitSent}
                 errorMessage={submitError}
                 phase={submitPhase}
+                outcome={submitOutcome}
                 disabled={!isHydrated}
                 onSwarmComplete={onSwarmComplete}
                 onLeaveComplete={onLeaveComplete}

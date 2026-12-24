@@ -12,6 +12,7 @@ interface SubmitButtonProps {
   sentLabel: string;
   errorMessage?: string;
   phase: SubmitPhase;
+  outcome: 'success' | 'fail' | null;
   disabled: boolean;
   onSwarmComplete: () => void;
   onLeaveComplete: () => void;
@@ -22,20 +23,25 @@ export function SubmitButton({
   sentLabel,
   errorMessage,
   phase,
+  outcome,
   disabled,
   onSwarmComplete,
   onLeaveComplete,
 }: SubmitButtonProps) {
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const { canvasRef, buttonBg, buttonColor, hideLabel, showSent } =
+  const revealRef = useRef<HTMLDivElement>(null);
+  const { canvasRef, buttonBg, buttonColor, hideLabel, revealing, showSent } =
     useSubmitSwarm({
       buttonRef,
+      revealRef,
       phase,
       onSwarmComplete,
       onLeaveComplete,
     });
   const busy =
     phase === 'swarming' || phase === 'loading' || phase === 'leaving';
+  const resultLabel = outcome === 'success' ? sentLabel : label;
+  const visibleLabel = showSent ? sentLabel : revealing ? resultLabel : label;
 
   return (
     <Box>
@@ -47,7 +53,7 @@ export function SubmitButton({
           fontFamily={kodeMonoFontFamily}
           disabled={disabled || busy || showSent}
           aria-busy={busy}
-          aria-label={showSent ? sentLabel : label}
+          aria-label={visibleLabel}
           w="full"
           size={{ base: 'xl', md: 'lg' }}
           rounded="full"
@@ -55,6 +61,7 @@ export function SubmitButton({
           color={buttonColor}
           fontWeight="bold"
           overflow="hidden"
+          position="relative"
           transition="none"
           opacity={phase === 'success' ? 1 : undefined}
           _disabled={
@@ -66,7 +73,24 @@ export function SubmitButton({
               : { bg: buttonBg }
           }
         >
-          {showSent ? sentLabel : hideLabel ? null : label}
+          {showSent ? (
+            sentLabel
+          ) : hideLabel ? null : revealing ? (
+            <Box
+              ref={revealRef}
+              position="absolute"
+              inset="0"
+              display="flex"
+              alignItems="center"
+              justifyContent="center"
+              pointerEvents="none"
+              style={{ clipPath: 'inset(0 100% 0 0)' }}
+            >
+              {resultLabel}
+            </Box>
+          ) : (
+            label
+          )}
         </Button>
         <canvas
           ref={canvasRef}

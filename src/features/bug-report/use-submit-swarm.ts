@@ -14,6 +14,7 @@ import {
   type SwarmStepMode,
   stepSwarmInsects,
   swarmHasLeft,
+  swarmRevealAmount,
 } from './submit-swarm';
 
 export type SubmitPhase =
@@ -21,9 +22,16 @@ export type SubmitPhase =
 
 interface UseSubmitSwarmOptions {
   buttonRef: RefObject<HTMLButtonElement | null>;
+  revealRef: RefObject<HTMLElement | null>;
   phase: SubmitPhase;
   onSwarmComplete: () => void;
   onLeaveComplete: () => void;
+}
+
+function applyReveal(reveal: HTMLElement | null, amount: number) {
+  if (!reveal) return;
+  const hidden = Math.max(0, (1 - amount) * 100);
+  reveal.style.clipPath = `inset(0 ${hidden}% 0 0)`;
 }
 
 const MAX_FRAME_SECONDS = 0.05;
@@ -62,6 +70,7 @@ function modeForElapsed(elapsedMs: number): SwarmStepMode {
 
 export function useSubmitSwarm({
   buttonRef,
+  revealRef,
   phase,
   onSwarmComplete,
   onLeaveComplete,
@@ -134,6 +143,13 @@ export function useSubmitSwarm({
       swarmStartedAtRef.current = performance.now();
     }
 
+    if (phase === 'leaving') {
+      applyReveal(
+        revealRef.current,
+        swarmRevealAmount(insectsRef.current, buttonRect),
+      );
+    }
+
     let frame = 0;
     let previousTime: number | null = null;
     let finished = false;
@@ -194,7 +210,9 @@ export function useSubmitSwarm({
         }
       } else if (current === 'leaving') {
         stepSwarmInsects(insects, rect, 'leave', seconds);
+        applyReveal(revealRef.current, swarmRevealAmount(insects, rect));
         if (swarmHasLeft(insects)) {
+          applyReveal(revealRef.current, 1);
           finishLeave();
           return;
         }
@@ -210,17 +228,18 @@ export function useSubmitSwarm({
     return () => {
       cancelAnimationFrame(frame);
     };
-  }, [buttonRef, phase]);
+  }, [buttonRef, phase, revealRef]);
 
   const fill = fillForPhase(phase);
-  const hideLabel =
-    phase === 'swarming' || phase === 'loading' || phase === 'leaving';
+  const hideLabel = phase === 'swarming' || phase === 'loading';
+  const revealing = phase === 'leaving';
 
   return {
     canvasRef,
     buttonBg: buttonFillColor(fill),
     buttonColor: buttonTextColor(fill),
     hideLabel,
+    revealing,
     showSent: phase === 'success',
   };
 }

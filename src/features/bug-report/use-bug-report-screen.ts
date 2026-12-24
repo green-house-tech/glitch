@@ -52,6 +52,9 @@ export function useBugReportScreen({
   submitDelayMs,
 }: BugReportScreenProps) {
   const [submitPhase, setSubmitPhase] = useState<SubmitPhase>('idle');
+  const [submitOutcome, setSubmitOutcome] = useState<'success' | 'fail' | null>(
+    null,
+  );
   const [submitError, setSubmitError] = useState<string>();
   const isHydrated = useSyncExternalStore(
     subscribeToNothing,
@@ -105,6 +108,7 @@ export function useBugReportScreen({
         callback: () => {
           if (phaseRef.current === 'success' || phaseRef.current === 'failed') {
             outcomeRef.current = null;
+            setSubmitOutcome(null);
             setSubmitError(undefined);
             setPhase('idle');
           }
@@ -176,6 +180,7 @@ export function useBugReportScreen({
   const sendReport = useCallback(async () => {
     outcomeRef.current = null;
     swarmDoneRef.current = false;
+    setSubmitOutcome(null);
     setSubmitError(undefined);
     setPhase('swarming');
     const startedAt = Date.now();
@@ -184,8 +189,10 @@ export function useBugReportScreen({
     try {
       await submitBugReport({ fail: submitFails, delayMs: submitDelayMs });
       outcomeRef.current = 'success';
+      setSubmitOutcome('success');
     } catch {
       outcomeRef.current = 'fail';
+      setSubmitOutcome('fail');
     }
 
     const remainingMs = SWARM_HOLD_MS - (Date.now() - startedAt);
@@ -212,6 +219,7 @@ export function useBugReportScreen({
     dictionary,
     isHydrated,
     submitPhase,
+    submitOutcome,
     submitError,
     register,
     onSubmit,

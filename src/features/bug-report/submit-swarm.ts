@@ -44,10 +44,10 @@ const BRIGHT_GREEN = { r: 0x9f, g: 0xe8, b: 0x70 };
 const FOREST = { r: 0x16, g: 0x33, b: 0x00 };
 const WHITE = { r: 0xff, g: 0xff, b: 0xff };
 const SEPARATION_GAP = 1.45;
-const SIZE_MIN = 1.35;
-const SIZE_MAX = 1.7;
+const SIZE_MIN = 1.9;
+const SIZE_MAX = 2.35;
 const PACK_SPACING = 16;
-const HASH_CELL = 6;
+const HASH_CELL = 10;
 const REST_LEG_SPEED = 48;
 const HOME_ARRIVE = 2.4;
 
@@ -402,7 +402,18 @@ function packHomeSlots(button: SwarmRect): SwarmPoint[] {
     row += 1;
   }
 
-  return slots.sort((a, b) => b.x - a.x || a.y - b.y);
+  if (slots.length === 0) return slots;
+
+  const minX = Math.min(...slots.map((slot) => slot.x));
+  const maxX = Math.max(...slots.map((slot) => slot.x));
+  const minY = Math.min(...slots.map((slot) => slot.y));
+  const maxY = Math.max(...slots.map((slot) => slot.y));
+  const shiftX = (bounds.left + bounds.right) / 2 - (minX + maxX) / 2;
+  const shiftY = (bounds.top + bounds.bottom) / 2 - (minY + maxY) / 2;
+
+  return slots
+    .map((slot) => ({ x: slot.x + shiftX, y: slot.y + shiftY }))
+    .sort((a, b) => b.x - a.x || a.y - b.y);
 }
 
 export function swarmCountFor(button: SwarmRect) {
@@ -636,6 +647,17 @@ export function stepSwarmInsects(
 
 export function swarmHasLeft(insects: SwarmInsect[]) {
   return insects.every((insect) => insect.gone || !insect.spawned);
+}
+
+export function swarmRevealAmount(insects: SwarmInsect[], button: SwarmRect) {
+  const remaining = insects.filter(
+    (insect) =>
+      insect.spawned && !insect.gone && insect.x < button.x + button.width,
+  );
+  if (remaining.length === 0) return 1;
+
+  const leftmost = Math.min(...remaining.map((insect) => insect.x));
+  return clamp((leftmost - button.x) / Math.max(button.width, 1), 0, 1);
 }
 
 export function swarmHasArrived(insects: SwarmInsect[]) {

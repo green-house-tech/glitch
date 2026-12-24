@@ -14,6 +14,7 @@ import {
   swarmHasArrived,
   swarmHasLeft,
   swarmHasOverlap,
+  swarmRevealAmount,
 } from './submit-swarm';
 
 const button = { x: 0, y: 0, width: 240, height: 48 };
@@ -126,6 +127,33 @@ describe('submit swarm', () => {
     }
 
     expect(swarmHasLeft(insects)).toBe(true);
+  });
+
+  it('reveals more of the result as insects leave through the right', () => {
+    const random = mulberry32(11);
+    const insects = createSwarmInsects(button, swarmCountFor(button), random);
+
+    for (let step = 0; step < 40; step += 1) {
+      stepSwarmInsects(insects, button, 'cross', 0.05, random, step * 50);
+    }
+
+    const startReveal = swarmRevealAmount(insects, button);
+    expect(startReveal).toBeLessThan(0.2);
+
+    for (let step = 0; step < 20; step += 1) {
+      stepSwarmInsects(insects, button, 'leave', 0.05, random);
+    }
+
+    const midReveal = swarmRevealAmount(insects, button);
+    expect(midReveal).toBeGreaterThan(startReveal);
+    expect(midReveal).toBeLessThan(1);
+
+    for (let step = 0; step < 30; step += 1) {
+      stepSwarmInsects(insects, button, 'leave', 0.05, random);
+    }
+
+    expect(swarmHasLeft(insects)).toBe(true);
+    expect(swarmRevealAmount(insects, button)).toBe(1);
   });
 
   it('shifts the button toward the page green and uses white text when filled', () => {
