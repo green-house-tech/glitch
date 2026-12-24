@@ -1,0 +1,30 @@
+html,
+body {
+  min-height: 100%;
+  background-color: #0d1f00;
+  color: #e2f6d5;
+}
+
+@media (min-width: 768px) {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  html:has([data-font-preview]),
+  body:has([data-font-preview]) {
+    height: auto;
+    overflow: auto;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid #3a5228;
+  outline-offset: 2px;
+}
+
+::selection {
+  background-color: #3a5228;
+  color: #e2f6d5;
+}
