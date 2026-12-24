@@ -6,7 +6,6 @@ import {
   buttonFillColor,
   buttonTextColor,
   createSwarmInsects,
-  settleSwarmInsects,
   SWARM_CROSS_MS,
   SWARM_HOLD_MS,
   SWARM_INSECT_COLOR,
@@ -71,7 +70,6 @@ export function useSubmitSwarm({
   const insectsRef = useRef<SwarmInsect[]>([]);
   const buttonRectRef = useRef<SwarmRect | null>(null);
   const swarmStartedAtRef = useRef<number | null>(null);
-  const settledRef = useRef(false);
   const phaseRef = useRef(phase);
   const onSwarmCompleteRef = useRef(onSwarmComplete);
   const onLeaveCompleteRef = useRef(onLeaveComplete);
@@ -101,7 +99,6 @@ export function useSubmitSwarm({
       if (phase === 'idle' || phase === 'failed') {
         insectsRef.current = [];
         swarmStartedAtRef.current = null;
-        settledRef.current = false;
         context?.clearRect(0, 0, canvas?.width ?? 0, canvas?.height ?? 0);
       }
       return;
@@ -122,7 +119,6 @@ export function useSubmitSwarm({
     if (phase === 'idle' || phase === 'failed') {
       insectsRef.current = [];
       swarmStartedAtRef.current = null;
-      settledRef.current = false;
       context!.clearRect(0, 0, width, height);
       return;
     }
@@ -136,7 +132,6 @@ export function useSubmitSwarm({
     if (phase === 'swarming' || insectsRef.current.length === 0) {
       insectsRef.current = createSwarmInsects(buttonRect);
       swarmStartedAtRef.current = performance.now();
-      settledRef.current = false;
     }
 
     let frame = 0;
@@ -190,10 +185,6 @@ export function useSubmitSwarm({
       const rect = buttonRectRef.current ?? buttonRect;
 
       if (current === 'swarming' || current === 'loading') {
-        if (elapsedMs >= SWARM_CROSS_MS && !settledRef.current) {
-          settleSwarmInsects(insects, rect);
-          settledRef.current = true;
-        }
         const mode = modeForElapsed(elapsedMs);
         stepSwarmInsects(insects, rect, mode, seconds, Math.random, elapsedMs);
         if (current === 'swarming' && elapsedMs >= SWARM_HOLD_MS) {
@@ -222,11 +213,14 @@ export function useSubmitSwarm({
   }, [buttonRef, phase]);
 
   const fill = fillForPhase(phase);
+  const hideLabel =
+    phase === 'swarming' || phase === 'loading' || phase === 'leaving';
 
   return {
     canvasRef,
     buttonBg: buttonFillColor(fill),
     buttonColor: buttonTextColor(fill),
+    hideLabel,
     showSent: phase === 'success',
   };
 }

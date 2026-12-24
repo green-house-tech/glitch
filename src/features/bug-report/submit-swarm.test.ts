@@ -5,7 +5,6 @@ import {
   buttonTextColor,
   createSwarmInsects,
   isInsideButton,
-  settleSwarmInsects,
   stepSwarmInsects,
   SWARM_CROSS_MS,
   SWARM_EXIT_MS,
@@ -65,8 +64,6 @@ describe('submit swarm', () => {
     expect(Math.min(...insects.map((insect) => insect.x))).toBeLessThan(
       button.width * 0.3,
     );
-
-    settleSwarmInsects(insects, button);
     expect(swarmHasArrived(insects)).toBe(true);
     expect(swarmHasOverlap(insects)).toBe(false);
     expect(insects.every((insect) => insect.spawned && insect.settled)).toBe(
@@ -123,7 +120,6 @@ describe('submit swarm', () => {
     for (let step = 0; step < 40; step += 1) {
       stepSwarmInsects(insects, button, 'cross', 0.05, random, step * 50);
     }
-    settleSwarmInsects(insects, button);
 
     for (let step = 0; step < 50; step += 1) {
       stepSwarmInsects(insects, button, 'leave', 0.05, random);

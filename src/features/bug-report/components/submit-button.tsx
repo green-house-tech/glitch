@@ -27,12 +27,13 @@ export function SubmitButton({
   onLeaveComplete,
 }: SubmitButtonProps) {
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const { canvasRef, buttonBg, buttonColor, showSent } = useSubmitSwarm({
-    buttonRef,
-    phase,
-    onSwarmComplete,
-    onLeaveComplete,
-  });
+  const { canvasRef, buttonBg, buttonColor, hideLabel, showSent } =
+    useSubmitSwarm({
+      buttonRef,
+      phase,
+      onSwarmComplete,
+      onLeaveComplete,
+    });
   const busy =
     phase === 'swarming' || phase === 'loading' || phase === 'leaving';
 
@@ -46,6 +47,7 @@ export function SubmitButton({
           fontFamily={kodeMonoFontFamily}
           disabled={disabled || busy || showSent}
           aria-busy={busy}
+          aria-label={showSent ? sentLabel : label}
           w="full"
           size={{ base: 'xl', md: 'lg' }}
           rounded="full"
@@ -64,7 +66,7 @@ export function SubmitButton({
               : { bg: buttonBg }
           }
         >
-          {showSent ? sentLabel : label}
+          {showSent ? sentLabel : hideLabel ? null : label}
         </Button>
         <canvas
           ref={canvasRef}
