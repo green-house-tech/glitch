@@ -29,8 +29,6 @@ import type { SubmitPhase } from './use-submit-swarm';
 export interface BugReportScreenProps {
   initialLocale: Locale;
   initialApp: AppId | null;
-  submitFails?: boolean;
-  submitDelayMs?: number;
 }
 
 function subscribeToNothing() {
@@ -48,8 +46,6 @@ function getFalse() {
 export function useBugReportScreen({
   initialLocale,
   initialApp,
-  submitFails = false,
-  submitDelayMs,
 }: BugReportScreenProps) {
   const [submitPhase, setSubmitPhase] = useState<SubmitPhase>('idle');
   const [submitOutcome, setSubmitOutcome] = useState<'success' | 'fail' | null>(
@@ -66,6 +62,7 @@ export function useBugReportScreen({
   const phaseRef = useRef<SubmitPhase>('idle');
   const swarmDoneRef = useRef(false);
   const submitStartedAtRef = useRef(0);
+  const resubmitKeyRef = useRef<string | null>(null);
 
   const { control, register, handleSubmit, trigger, formState, subscribe } =
     useForm<BugReportValues>({
@@ -107,10 +104,14 @@ export function useBugReportScreen({
         formState: { values: true },
         callback: () => {
           if (phaseRef.current === 'success' || phaseRef.current === 'failed') {
+            const previous = phaseRef.current;
             outcomeRef.current = null;
             setSubmitOutcome(null);
             setSubmitError(undefined);
             setPhase('idle');
+            if (previous === 'success') {
+              resubmitKeyRef.current = null;
+            }
           }
         },
       }),
@@ -177,38 +178,44 @@ export function useBugReportScreen({
     setPhase('failed');
   }, [dictionary.submitFailed, setPhase]);
 
-  const sendReport = useCallback(async () => {
-    outcomeRef.current = null;
-    swarmDoneRef.current = false;
-    setSubmitOutcome(null);
-    setSubmitError(undefined);
-    setPhase('swarming');
-    const startedAt = Date.now();
-    submitStartedAtRef.current = startedAt;
+  const sendReport = useCallback(
+    async (values: BugReportValues) => {
+      outcomeRef.current = null;
+      swarmDoneRef.current = false;
+      setSubmitOutcome(null);
+      setSubmitError(undefined);
+      setPhase('swarming');
+      const startedAt = Date.now();
+      submitStartedAtRef.current = startedAt;
+      if (!resubmitKeyRef.current) {
+        resubmitKeyRef.current = crypto.randomUUID();
+      }
 
-    try {
-      await submitBugReport({ fail: submitFails, delayMs: submitDelayMs });
-      outcomeRef.current = 'success';
-      setSubmitOutcome('success');
-    } catch {
-      outcomeRef.current = 'fail';
-      setSubmitOutcome('fail');
-    }
+      try {
+        await submitBugReport(values, resubmitKeyRef.current);
+        outcomeRef.current = 'success';
+        setSubmitOutcome('success');
+      } catch {
+        outcomeRef.current = 'fail';
+        setSubmitOutcome('fail');
+      }
 
-    const remainingMs = SWARM_HOLD_MS - (Date.now() - startedAt);
-    if (remainingMs > 0) {
-      await new Promise((resolve) => {
-        setTimeout(resolve, remainingMs);
-      });
-    }
+      const remainingMs = SWARM_HOLD_MS - (Date.now() - startedAt);
+      if (remainingMs > 0) {
+        await new Promise((resolve) => {
+          setTimeout(resolve, remainingMs);
+        });
+      }
 
-    if (
-      swarmDoneRef.current &&
-      (phaseRef.current === 'swarming' || phaseRef.current === 'loading')
-    ) {
-      applyOutcome();
-    }
-  }, [applyOutcome, setPhase, submitDelayMs, submitFails]);
+      if (
+        swarmDoneRef.current &&
+        (phaseRef.current === 'swarming' || phaseRef.current === 'loading')
+      ) {
+        applyOutcome();
+      }
+    },
+    [applyOutcome, setPhase],
+  );
 
   const onSubmit = useCallback(
     (event?: BaseSyntheticEvent) => handleSubmit(sendReport)(event),
