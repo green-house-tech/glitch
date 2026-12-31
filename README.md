@@ -2,8 +2,9 @@
 
 One page to report a bug or odd behavior in an app, in Portuguese and English.
 
-This repository holds the visual frontend only. The form validates in the
-browser and sends nothing: there is no API yet.
+The form validates in the browser and posts to `POST /api/reports`. The
+API creates a GitHub issue on this repository after every attachment is
+committed to the `glitch-attachments` branch.
 
 ## Run
 
@@ -11,6 +12,10 @@ browser and sends nothing: there is no API yet.
 npm install
 npm run dev
 ```
+
+Copy `.env.example` to `.env.local` and set `GITHUB_TOKEN` on the server.
+`DISCORD_WEBHOOK_URL` is optional; when it is unset, Discord notify is
+skipped.
 
 Open http://localhost:3000. Use `?app=<id>` to prefill the app. Use
 `?lang=pt` or `?lang=en` to choose the language; otherwise the browser

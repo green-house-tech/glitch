@@ -30,7 +30,22 @@ beforeEach(() => {
   });
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+function mockSubmit(ok: boolean) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () =>
+      Response.json(ok ? { ok: true } : { ok: false }, {
+        status: ok ? 200 : 502,
+      }),
+    ),
+  );
+}
 
 function renderScreen(
   props: Partial<Parameters<typeof BugReportScreen>[0]> = {},
@@ -40,8 +55,6 @@ function renderScreen(
       <BugReportScreen
         initialLocale={props.initialLocale ?? 'en'}
         initialApp={props.initialApp ?? null}
-        submitFails={props.submitFails}
-        submitDelayMs={props.submitDelayMs ?? 0}
       />
     </ChakraProvider>,
   );
@@ -120,7 +133,7 @@ describe('BugReportScreen', () => {
 
   it('relaxes the description minimum once a file is attached', async () => {
     const user = userEvent.setup();
-    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    mockSubmit(true);
     renderScreen({ initialLocale: 'en', initialApp: 'belt' });
 
     await user.type(screen.getByLabelText(/^Email/), 'person@example.com');
@@ -141,15 +154,18 @@ describe('BugReportScreen', () => {
       await screen.findByRole('button', { name: 'sent' }, { timeout: 4000 }),
     ).toBeTruthy();
     expect(screen.queryByText(/Write at least 50 characters/)).toBeNull();
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/reports',
+      expect.objectContaining({ method: 'POST' }),
+    );
   });
 
   it('asks the user to try again when submit fails', async () => {
     const user = userEvent.setup();
+    mockSubmit(false);
     renderScreen({
       initialLocale: 'en',
       initialApp: 'belt',
-      submitFails: true,
     });
 
     await user.type(
@@ -172,6 +188,7 @@ describe('BugReportScreen', () => {
 
   it('shows the Portuguese success label after a valid submit', async () => {
     const user = userEvent.setup();
+    mockSubmit(true);
     renderScreen({ initialLocale: 'pt', initialApp: 'pocket' });
 
     await user.type(
